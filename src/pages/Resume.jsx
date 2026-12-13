@@ -4,6 +4,8 @@ import { useLanguage, useProfile } from '../context/hooks';
 import Layout from '../components/layout/Layout';
 import SEO from '../components/SEO';
 import { MapPin, Mail, Github, Linkedin, Download, Printer, ExternalLink } from 'lucide-react';
+import { useLocalizedValue } from '../lib/i18n';
+import LocalizedText from '../components/ui/LocalizedText';
 
 const ResumePage = () => {
     const { profile, loading: profileLoading } = useProfile();
@@ -13,6 +15,10 @@ const ResumePage = () => {
     const [loading, setLoading] = useState(true);
     const { lang } = useLanguage();
     const printRef = useRef();
+
+    const localizedRole = useLocalizedValue(profile?.role || '', profile?.role_en, lang);
+    const localizedLocation = useLocalizedValue(profile?.location || '', profile?.location_en, lang);
+    const localizedBio = useLocalizedValue(profile?.bio || '', profile?.bio_en, lang);
 
     useEffect(() => {
         const fetchAll = async () => {
@@ -141,17 +147,17 @@ const ResumePage = () => {
                                         </span>
                                     </div>
 
-                                    {profile?.role && (
+                                    {localizedRole && (
                                         <p className="text-sm sm:text-base font-medium text-[var(--light)] mb-3">
-                                            {profile.role}
+                                            {localizedRole}
                                         </p>
                                     )}
 
                                     <div className="flex flex-wrap gap-4 text-xs text-[var(--mute)]">
-                                        {profile?.location && (
+                                        {localizedLocation && (
                                             <span className="inline-flex items-center gap-1.5">
                                                 <MapPin size={13} className="text-[var(--gold)]" />
-                                                {profile.location}
+                                                {localizedLocation}
                                             </span>
                                         )}
                                         {profile?.email && (
@@ -189,13 +195,13 @@ const ResumePage = () => {
                                 </div>
                             </div>
 
-                            {profile?.bio && (
+                            {localizedBio && (
                                 <div className="mt-6 pt-6 border-t border-[color-mix(in_srgb,var(--mute)_20%,transparent)]">
                                     <h2 className="font-mono text-xs uppercase tracking-wider text-[var(--gold)] mb-2">
                                         {labels.summary}
                                     </h2>
-                                    <p className="text-sm sm:text-base text-[var(--mute)] leading-relaxed">
-                                        {profile.bio}
+                                    <p className="text-sm sm:text-base text-[var(--mute)] leading-relaxed whitespace-pre-line">
+                                        {localizedBio}
                                     </p>
                                 </div>
                             )}
@@ -213,7 +219,7 @@ const ResumePage = () => {
                                                 <div key={skill.id}>
                                                     <div className="flex-between text-sm mb-1">
                                                         <span className="font-medium text-[var(--text)]">
-                                                            {skill.name}
+                                                            <LocalizedText uz={skill.name} en={skill.name_en} />
                                                         </span>
                                                         <span className="font-mono text-xs text-[var(--mute)]">
                                                             {skill.percentage}%
@@ -240,10 +246,10 @@ const ResumePage = () => {
                                             {services.map((svc) => (
                                                 <div key={svc.id} className="py-3 first:pt-0 last:pb-0">
                                                     <p className="text-sm font-semibold text-[var(--text)]">
-                                                        {svc.title}
+                                                        <LocalizedText uz={svc.title} en={svc.title_en} />
                                                     </p>
                                                     <p className="text-xs text-[var(--mute)] mt-0.5 line-clamp-2">
-                                                        {svc.description}
+                                                        <LocalizedText uz={svc.description} en={svc.description_en} />
                                                     </p>
                                                 </div>
                                             ))}
@@ -266,7 +272,7 @@ const ResumePage = () => {
                                                 >
                                                     <div className="flex-between gap-2 mb-1">
                                                         <h3 className="font-semibold text-sm text-[var(--text)]">
-                                                            {project.title}
+                                                            <LocalizedText uz={project.title} en={project.title_en} />
                                                         </h3>
                                                         <div className="flex gap-1.5">
                                                             {project.repo_link && (
@@ -296,13 +302,13 @@ const ResumePage = () => {
 
                                                     {project.category && (
                                                         <span className="inline-block font-mono text-[11px] text-[var(--gold)] mb-1.5">
-                                                            {project.category}
+                                                            <LocalizedText uz={project.category} en={project.category_en} />
                                                         </span>
                                                     )}
 
                                                     {project.description && (
                                                         <p className="text-xs text-[var(--mute)] leading-relaxed line-clamp-2">
-                                                            {project.description}
+                                                            <LocalizedText uz={project.description} en={project.description_en} />
                                                         </p>
                                                     )}
 

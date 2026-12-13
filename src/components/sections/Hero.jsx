@@ -2,6 +2,7 @@ import { ArrowRight, Download, ArrowUpRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage, useProfile } from '../../context/hooks';
+import { useLocalizedValue } from '../../lib/i18n';
 
 const FALLBACK_PROFILE = {
     role: 'Backend & Full-Stack Developer',
@@ -17,6 +18,8 @@ const Hero = () => {
     const [githubStats, setGithubStats] = useState(null);
     const stackRef = useRef(null);
     const { lang } = useLanguage();
+    const activeProfile = profile || FALLBACK_PROFILE;
+    const roleText = useLocalizedValue(activeProfile.role, activeProfile.role_en, lang);
 
     useEffect(() => {
         const getGithubStats = async () => {
@@ -65,8 +68,6 @@ const Hero = () => {
         );
     }
 
-    const activeProfile = profile || FALLBACK_PROFILE;
-
     const bioText = activeProfile.hero_bio || DEFAULT_HERO_SUMMARY[lang] || DEFAULT_HERO_SUMMARY.uz;
 
     return (
@@ -85,7 +86,7 @@ const Hero = () => {
                     <h1 className="text-[clamp(2.5rem,5.5vw,4.3rem)] font-semibold leading-[1.08] tracking-[-0.028em] text-[var(--text)]">
                         {activeProfile.full_name || (lang === 'uz' ? 'Rajabboyev Ixlos' : 'Rajabboyev Ikhlos')}
                         <span className="block text-[clamp(1.25rem,2.4vw,1.9rem)] text-[var(--gold)] mt-2 tracking-[-0.02em]">
-                            {activeProfile.role}
+                            {roleText}
                         </span>
                     </h1>
 

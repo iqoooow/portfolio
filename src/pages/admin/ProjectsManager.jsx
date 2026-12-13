@@ -13,13 +13,18 @@ import {
     Edit3,
     Database,
     Upload,
+    Languages,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { autoTranslateUzToEn, isSchemaColumnError } from '../../lib/i18n';
 
 const emptyForm = {
     title: '',
+    title_en: '',
     category: '',
+    category_en: '',
     description: '',
+    description_en: '',
     image_url: '',
     repo_link: '',
     demo_link: '',
@@ -30,6 +35,7 @@ const ProjectsManager = () => {
     const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [translating, setTranslating] = useState(false);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState(emptyForm);
@@ -56,8 +62,11 @@ const ProjectsManager = () => {
     const openEdit = (project) => {
         setForm({
             title: project.title || '',
+            title_en: project.title_en || '',
             category: project.category || '',
+            category_en: project.category_en || '',
             description: project.description || '',
+            description_en: project.description_en || '',
             image_url: project.image_url || '',
             repo_link: project.repo_link || '',
             demo_link: project.demo_link || '',
@@ -66,6 +75,28 @@ const ProjectsManager = () => {
         setEditingId(project.id);
         setIsFormOpen(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const handleAutoTranslate = async () => {
+        setTranslating(true);
+        try {
+            const [titleEn, categoryEn, descEn] = await Promise.all([
+                form.title ? autoTranslateUzToEn(form.title) : Promise.resolve(''),
+                form.category ? autoTranslateUzToEn(form.category) : Promise.resolve(''),
+                form.description ? autoTranslateUzToEn(form.description) : Promise.resolve(''),
+            ]);
+            setForm((prev) => ({
+                ...prev,
+                title_en: titleEn || prev.title_en,
+                category_en: categoryEn || prev.category_en,
+                description_en: descEn || prev.description_en,
+            }));
+            toast.success('Translated to English!');
+        } catch {
+            toast.error('Translation failed');
+        } finally {
+            setTranslating(false);
+        }
     };
 
     const addTech = () => {
@@ -105,11 +136,37 @@ const ProjectsManager = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
-        let error;
-        if (editingId) {
-            ({ error } = await supabase.from('projects').update(form).eq('id', editingId));
-        } else {
-            ({ error } = await supabase.from('projects').insert([form]));
+        const basePayload = {
+            title: form.title,
+            category: form.category,
+            description: form.description,
+            image_url: form.image_url,
+            repo_link: form.repo_link,
+            demo_link: form.demo_link,
+            technologies: form.technologies,
+        };
+        const fullPayload = {
+            ...basePayload,
+            title_en: form.title_en || '',
+            category_en: form.category_en || '',
+            description_en: form.description_en || '',
+        };
+
+        const save = (data) =>
+            editingId
+                ? supabase.from('projects').update(data).eq('id', editingId)
+                : supabase.from('projects').insert([data]);
+
+        let { error } = await save(fullPayload);
+        if (error && isSchemaColumnError(error)) {
+            ({ error } = await save(basePayload));
+            if (!error) {
+                toast.error('Saved base project. Run migration_i18n.sql for EN columns.');
+                handleClose();
+                fetchProjects();
+                setSaving(false);
+                return;
+            }
         }
 
         if (!error) {
@@ -170,33 +227,91 @@ const ProjectsManager = () => {
 
             {isFormOpen && (
                 <div className="surface-panel p-6 sm:p-8 mb-8 border-[color-mix(in_srgb,var(--gold)_40%,transparent)]">
-                    <h3 className="text-lg font-semibold mb-5 text-[var(--text)]">
-                        {editingId ? 'Edit Project' : 'New Project Specification'}
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <h3 className="text-lg font-semibold text-[var(--text)]">
+                            {editingId ? 'Edit Project' : 'New Project Specification'}
+                        </h3>
+                        <button
+                            type="button"
+                            onClick={handleAutoTranslate}
+                            disabled={translating}
+                            className="btn btn-outline !py-1.5 !px-3 text-xs"
+                        >
+                            {translating ? <Loader2 size={13} className="animate-spin" /> : <Languages size={13} />}
+                            Auto-translate to EN
+                        </button>
+                    </div>
                     <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-6">
                         <div className="space-y-4">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Name (UZ)</label>
+                                    <input
+                                        className={inputClasses}
+                                        placeholder="Onlayn do'kon"
+                                        value={form.title}
+                                        onChange={(e) => setForm({ ...form, title: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Name (EN)</label>
+                                    <input
+                                        className={inputClasses}
+                                        placeholder="E-Commerce Platform"
+                                        value={form.title_en}
+                                        onChange={(e) => setForm({ ...form, title_en: e.target.value })}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Category (UZ)</label>
+                                    <input
+                                        className={inputClasses}
+                                        placeholder="Web Ilova"
+                                        value={form.category}
+                                        onChange={(e) => setForm({ ...form, category: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Category (EN)</label>
+                                    <input
+                                        className={inputClasses}
+                                        placeholder="Web Application"
+                                        value={form.category_en}
+                                        onChange={(e) => setForm({ ...form, category_en: e.target.value })}
+                                    />
+                                </div>
+                            </div>
+
                             <div>
-                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Project Name</label>
-                                <input
-                                    className={inputClasses}
-                                    placeholder="e.g. Quantum Analytics Engine"
-                                    value={form.title}
-                                    onChange={(e) => setForm({ ...form, title: e.target.value })}
+                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Description (UZ)</label>
+                                <textarea
+                                    className={`${inputClasses} resize-none`}
+                                    placeholder="Loyiha haqida o'zbekcha..."
+                                    rows="4"
+                                    value={form.description}
+                                    onChange={(e) => setForm({ ...form, description: e.target.value })}
                                     required
                                 />
                             </div>
 
                             <div>
-                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Category</label>
-                                <input
-                                    className={inputClasses}
-                                    placeholder="e.g. Web Application"
-                                    value={form.category}
-                                    onChange={(e) => setForm({ ...form, category: e.target.value })}
-                                    required
+                                <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Description (EN)</label>
+                                <textarea
+                                    className={`${inputClasses} resize-none`}
+                                    placeholder="Project overview in English..."
+                                    rows="4"
+                                    value={form.description_en}
+                                    onChange={(e) => setForm({ ...form, description_en: e.target.value })}
                                 />
                             </div>
+                        </div>
 
+                        <div className="space-y-4">
                             <div>
                                 <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Technology Stack</label>
                                 <div className="flex gap-2">
@@ -225,9 +340,7 @@ const ProjectsManager = () => {
                                     ))}
                                 </div>
                             </div>
-                        </div>
 
-                        <div className="space-y-4">
                             <div>
                                 <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Project Artwork</label>
                                 {form.image_url ? (
@@ -285,18 +398,6 @@ const ProjectsManager = () => {
                                     </div>
                                 </div>
                             </div>
-
-                            <div>
-                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Description</label>
-                                <textarea
-                                    className={`${inputClasses} resize-none`}
-                                    placeholder="Describe the challenges, solutions, and impact..."
-                                    rows="4"
-                                    value={form.description}
-                                    onChange={(e) => setForm({ ...form, description: e.target.value })}
-                                    required
-                                />
-                            </div>
                         </div>
 
                         <button type="submit" disabled={saving} className="btn-gold md:col-span-2 justify-center disabled:opacity-50">
@@ -345,7 +446,8 @@ const ProjectsManager = () => {
                                 </div>
                             </div>
                             <div className="p-5 flex-1 flex flex-col">
-                                <h4 className="font-semibold text-lg text-[var(--text)] mb-1.5">{p.title}</h4>
+                                <h4 className="font-semibold text-lg text-[var(--text)] mb-0.5">{p.title}</h4>
+                                {p.title_en && <p className="font-mono text-[11px] text-[var(--gold)] mb-1.5">{p.title_en}</p>}
                                 <p className="text-sm text-[var(--mute)] line-clamp-2 mb-4 flex-1">{p.description}</p>
                                 <div className="flex justify-between items-center pt-3 border-t border-[color-mix(in_srgb,var(--mute)_20%,transparent)]">
                                     <div className="flex gap-2 text-[var(--mute)]">

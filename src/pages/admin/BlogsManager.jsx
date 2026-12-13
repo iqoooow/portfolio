@@ -1,14 +1,27 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Plus, Trash2, Save, X, BookOpen, Eye, EyeOff, Edit3, Loader2, Tag, FileText, Upload } from 'lucide-react';
+import { Plus, Trash2, Save, X, BookOpen, Eye, EyeOff, Edit3, Loader2, Tag, FileText, Upload, Languages } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { autoTranslateUzToEn, isSchemaColumnError } from '../../lib/i18n';
 
-const emptyForm = { title: '', slug: '', excerpt: '', content: '', cover_url: '', tags: [], published: false };
+const emptyForm = {
+    title: '',
+    title_en: '',
+    slug: '',
+    excerpt: '',
+    excerpt_en: '',
+    content: '',
+    content_en: '',
+    cover_url: '',
+    tags: [],
+    published: false,
+};
 
 const BlogsManager = () => {
     const [blogs, setBlogs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [translating, setTranslating] = useState(false);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState(emptyForm);
@@ -61,12 +74,37 @@ const BlogsManager = () => {
         }
     };
 
+    const handleAutoTranslate = async () => {
+        setTranslating(true);
+        try {
+            const [titleEn, excerptEn, contentEn] = await Promise.all([
+                form.title ? autoTranslateUzToEn(form.title) : Promise.resolve(''),
+                form.excerpt ? autoTranslateUzToEn(form.excerpt) : Promise.resolve(''),
+                form.content ? autoTranslateUzToEn(form.content) : Promise.resolve(''),
+            ]);
+            setForm((prev) => ({
+                ...prev,
+                title_en: titleEn || prev.title_en,
+                excerpt_en: excerptEn || prev.excerpt_en,
+                content_en: contentEn || prev.content_en,
+            }));
+            toast.success('Translated to English!');
+        } catch {
+            toast.error('Translation failed');
+        } finally {
+            setTranslating(false);
+        }
+    };
+
     const openEdit = (blog) => {
         setForm({
-            title: blog.title,
-            slug: blog.slug,
+            title: blog.title || '',
+            title_en: blog.title_en || '',
+            slug: blog.slug || '',
             excerpt: blog.excerpt || '',
-            content: blog.content,
+            excerpt_en: blog.excerpt_en || '',
+            content: blog.content || '',
+            content_en: blog.content_en || '',
             cover_url: blog.cover_url || '',
             tags: blog.tags || [],
             published: blog.published,
@@ -85,13 +123,40 @@ const BlogsManager = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
-        const payload = { ...form, updated_at: new Date().toISOString() };
-        let error;
-        if (editingId) {
-            ({ error } = await supabase.from('blogs').update(payload).eq('id', editingId));
-        } else {
-            ({ error } = await supabase.from('blogs').insert([payload]));
+        const basePayload = {
+            title: form.title,
+            slug: form.slug,
+            excerpt: form.excerpt,
+            content: form.content,
+            cover_url: form.cover_url,
+            tags: form.tags,
+            published: form.published,
+            updated_at: new Date().toISOString(),
+        };
+        const fullPayload = {
+            ...basePayload,
+            title_en: form.title_en || '',
+            excerpt_en: form.excerpt_en || '',
+            content_en: form.content_en || '',
+        };
+
+        const save = (data) =>
+            editingId
+                ? supabase.from('blogs').update(data).eq('id', editingId)
+                : supabase.from('blogs').insert([data]);
+
+        let { error } = await save(fullPayload);
+        if (error && isSchemaColumnError(error)) {
+            ({ error } = await save(basePayload));
+            if (!error) {
+                toast.error('Saved base post. Run migration_i18n.sql for EN columns.');
+                handleClose();
+                fetchBlogs();
+                setSaving(false);
+                return;
+            }
         }
+
         if (!error) {
             toast.success(editingId ? 'Maqola yangilandi!' : 'Maqola yaratildi!');
             handleClose();
@@ -158,19 +223,39 @@ const BlogsManager = () => {
 
             {isFormOpen && (
                 <div className="surface-panel p-6 sm:p-8 mb-8 border-[color-mix(in_srgb,var(--gold)_40%,transparent)]">
-                    <h3 className="text-lg font-semibold mb-5 text-[var(--text)]">
-                        {editingId ? 'Maqolani tahrirlash' : 'Yangi Maqola'}
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <h3 className="text-lg font-semibold text-[var(--text)]">
+                            {editingId ? 'Maqolani tahrirlash' : 'Yangi Maqola'}
+                        </h3>
+                        <button
+                            type="button"
+                            onClick={handleAutoTranslate}
+                            disabled={translating}
+                            className="btn btn-outline !py-1.5 !px-3 text-xs"
+                        >
+                            {translating ? <Loader2 size={13} className="animate-spin" /> : <Languages size={13} />}
+                            Auto-translate to EN
+                        </button>
+                    </div>
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid md:grid-cols-2 gap-4">
+                        <div className="grid md:grid-cols-3 gap-4">
                             <div>
-                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Sarlavha</label>
+                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Sarlavha (UZ)</label>
                                 <input
                                     className={inputClasses}
                                     placeholder="Maqola sarlavhasi..."
                                     value={form.title}
                                     onChange={handleTitleChange}
                                     required
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Title (EN)</label>
+                                <input
+                                    className={inputClasses}
+                                    placeholder="English article title..."
+                                    value={form.title_en}
+                                    onChange={(e) => setForm((f) => ({ ...f, title_en: e.target.value }))}
                                 />
                             </div>
                             <div>
@@ -184,14 +269,25 @@ const BlogsManager = () => {
                             </div>
                         </div>
 
-                        <div>
-                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Qisqa ta&apos;rif</label>
-                            <input
-                                className={inputClasses}
-                                placeholder="Ro'yxatda ko'rinadigan qisqa tavsif..."
-                                value={form.excerpt}
-                                onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))}
-                            />
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Qisqa ta&apos;rif (UZ)</label>
+                                <input
+                                    className={inputClasses}
+                                    placeholder="Ro'yxatda ko'rinadigan qisqa tavsif..."
+                                    value={form.excerpt}
+                                    onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))}
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Excerpt (EN)</label>
+                                <input
+                                    className={inputClasses}
+                                    placeholder="Short English summary..."
+                                    value={form.excerpt_en}
+                                    onChange={(e) => setForm((f) => ({ ...f, excerpt_en: e.target.value }))}
+                                />
+                            </div>
                         </div>
 
                         <div>
@@ -256,16 +352,28 @@ const BlogsManager = () => {
                             </div>
                         </div>
 
-                        <div>
-                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Maqola matni</label>
-                            <textarea
-                                className={`${inputClasses} font-mono resize-none`}
-                                placeholder="To'liq maqola matni..."
-                                rows="10"
-                                value={form.content}
-                                onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
-                                required
-                            />
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Maqola matni (UZ)</label>
+                                <textarea
+                                    className={`${inputClasses} font-mono resize-none`}
+                                    placeholder="To'liq maqola matni..."
+                                    rows="10"
+                                    value={form.content}
+                                    onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Article Content (EN)</label>
+                                <textarea
+                                    className={`${inputClasses} font-mono resize-none`}
+                                    placeholder="Full article content in English..."
+                                    rows="10"
+                                    value={form.content_en}
+                                    onChange={(e) => setForm((f) => ({ ...f, content_en: e.target.value }))}
+                                />
+                            </div>
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-4 pt-2">

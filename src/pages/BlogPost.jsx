@@ -6,12 +6,17 @@ import { Calendar, ArrowLeft, Clock, Share2 } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import SEO from '../components/SEO';
 import toast from 'react-hot-toast';
+import { useLocalizedValue } from '../lib/i18n';
 
 const BlogPost = () => {
     const { slug } = useParams();
     const [blog, setBlog] = useState(null);
     const [loading, setLoading] = useState(true);
     const { lang } = useLanguage();
+
+    const localizedTitle = useLocalizedValue(blog?.title || '', blog?.title_en, lang);
+    const localizedExcerpt = useLocalizedValue(blog?.excerpt || '', blog?.excerpt_en, lang);
+    const localizedContent = useLocalizedValue(blog?.content || '', blog?.content_en, lang);
 
     useEffect(() => {
         const fetchPost = async () => {
@@ -68,14 +73,14 @@ const BlogPost = () => {
         );
     }
 
-    const readMinutes = Math.max(1, Math.ceil((blog.content || '').length / 1000));
+    const readMinutes = Math.max(1, Math.ceil((localizedContent || '').length / 1000));
     const lastEdited = blog.updated_at || blog.created_at;
 
     return (
         <Layout>
             <SEO
-                title={`${blog.title} — iqooow`}
-                description={blog.excerpt || (blog.content || '').slice(0, 155)}
+                title={`${localizedTitle} — iqooow`}
+                description={localizedExcerpt || (localizedContent || '').slice(0, 155)}
                 keywords={(blog.tags || []).join(', ')}
                 image={blog.cover_url}
                 article={true}
@@ -134,7 +139,7 @@ const BlogPost = () => {
                         </div>
 
                         <h1 className="text-[clamp(2rem,4.5vw,3.2rem)] font-semibold text-[var(--text)] leading-[1.12] tracking-[-0.028em] mb-5">
-                            {blog.title}
+                            {localizedTitle}
                         </h1>
 
                         {(blog.tags || []).length > 0 && (
@@ -162,7 +167,7 @@ const BlogPost = () => {
                     )}
 
                     <div className="space-y-4 text-base sm:text-lg text-[var(--mute)] leading-relaxed">
-                        {(blog.content || '').split('\n').map((para, i) =>
+                        {(localizedContent || '').split('\n').map((para, i) =>
                             para.trim() === '' ? (
                                 <br key={i} />
                             ) : (

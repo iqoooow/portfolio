@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/hooks';
 import { handleLiquidTilt3D, resetLiquidTilt3D } from '../../lib/liquid';
+import LocalizedText from '../ui/LocalizedText';
 
 const Portfolio = () => {
     const [projects, setProjects] = useState([]);
@@ -96,7 +97,7 @@ const Portfolio = () => {
                                 <div className="project-title-3d w-full">
                                     <div className="flex-between gap-2 mb-1">
                                         <span className="font-mono text-xs uppercase tracking-wider text-[var(--gold)]">
-                                            {project.category || 'Project'}
+                                            <LocalizedText uz={project.category || 'Project'} en={project.category_en} />
                                         </span>
                                         <button
                                             type="button"
@@ -113,14 +114,14 @@ const Portfolio = () => {
                                         </button>
                                     </div>
                                     <h3 className="text-xl font-semibold text-[var(--text)] mb-2">
-                                        {project.title}
+                                        <LocalizedText uz={project.title} en={project.title_en} />
                                     </h3>
                                 </div>
 
                                 <div className="project-meta-3d w-full mt-auto">
                                     {project.description && (
                                         <p className="text-sm text-[var(--mute)] line-clamp-2 mb-3">
-                                            {project.description}
+                                            <LocalizedText uz={project.description} en={project.description_en} />
                                         </p>
                                     )}
 
@@ -164,13 +165,13 @@ const Portfolio = () => {
                         <div className="sticky top-0 z-10 bg-[var(--panel)] px-6 py-4 border-b border-[color-mix(in_srgb,var(--mute)_25%,transparent)] flex-between gap-4">
                             <div className="min-w-0">
                                 <span className="font-mono text-xs uppercase tracking-wider text-[var(--gold)] block">
-                                    {selectedProject.category}
+                                    <LocalizedText uz={selectedProject.category} en={selectedProject.category_en} />
                                 </span>
                                 <h3
                                     id="project-modal-title"
                                     className="text-xl font-semibold text-[var(--text)] truncate"
                                 >
-                                    {selectedProject.title}
+                                    <LocalizedText uz={selectedProject.title} en={selectedProject.title_en} />
                                 </h3>
                             </div>
                             <button
@@ -200,7 +201,7 @@ const Portfolio = () => {
                                         {lang === 'uz' ? 'Loyiha haqida' : 'Overview'}
                                     </h4>
                                     <p className="text-sm sm:text-base text-[var(--mute)] leading-relaxed whitespace-pre-line">
-                                        {selectedProject.description}
+                                        <LocalizedText uz={selectedProject.description} en={selectedProject.description_en} />
                                     </p>
                                 </div>
 

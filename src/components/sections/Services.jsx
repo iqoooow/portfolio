@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/hooks';
 import { handleLiquidSpotlight } from '../../lib/liquid';
+import LocalizedText from '../ui/LocalizedText';
 
 const IconMap = {
     Layout: LayoutIcon,
@@ -97,6 +98,16 @@ const Services = () => {
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {services.map((service) => {
                             const Icon = IconMap[service.icon] || Code;
+                            const presetEnTitle =
+                                service.title_en ||
+                                (lang === 'en' && translateTitle(service.title) !== service.title
+                                    ? translateTitle(service.title)
+                                    : '');
+                            const presetEnDesc =
+                                service.description_en ||
+                                (lang === 'en' && translateDescription(service.description) !== service.description
+                                    ? translateDescription(service.description)
+                                    : '');
                             return (
                                 <div
                                     key={service.id}
@@ -110,7 +121,7 @@ const Services = () => {
                                             </div>
                                             <Link
                                                 to="/#contact"
-                                                aria-label={translateTitle(service.title)}
+                                                aria-label={service.title}
                                                 className="text-[var(--mute)] group-hover:text-[var(--gold)] transition-colors"
                                             >
                                                 <ArrowUpRight size={18} />
@@ -118,11 +129,11 @@ const Services = () => {
                                         </div>
 
                                         <h3 className="text-lg font-semibold mb-2 text-[var(--text)]">
-                                            {translateTitle(service.title)}
+                                            <LocalizedText uz={translateTitle(service.title)} en={presetEnTitle} />
                                         </h3>
 
                                         <p className="text-sm text-[var(--mute)] leading-relaxed">
-                                            {translateDescription(service.description)}
+                                            <LocalizedText uz={service.description} en={presetEnDesc} />
                                         </p>
                                     </div>
 

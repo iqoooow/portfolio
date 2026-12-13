@@ -1,12 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Trash2, Plus, Quote, Star, User, Loader2, Save, X, Edit3 } from 'lucide-react';
+import { Trash2, Plus, Quote, Star, User, Loader2, Save, X, Edit3, Languages } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { autoTranslateUzToEn, isSchemaColumnError } from '../../lib/i18n';
 
 const emptyForm = {
     name: '',
     role: '',
+    role_en: '',
     content: '',
+    content_en: '',
     image_url: '',
 };
 
@@ -14,6 +17,7 @@ const TestimonialsManager = () => {
     const [testimonials, setTestimonials] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [translating, setTranslating] = useState(false);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState(emptyForm);
@@ -54,7 +58,9 @@ const TestimonialsManager = () => {
         setForm({
             name: t.name || '',
             role: t.role || '',
+            role_en: t.role_en || '',
             content: t.content || '',
+            content_en: t.content_en || '',
             image_url: t.image_url || '',
         });
         setEditingId(t.id);
@@ -62,14 +68,56 @@ const TestimonialsManager = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    const handleAutoTranslate = async () => {
+        setTranslating(true);
+        try {
+            const [roleEn, contentEn] = await Promise.all([
+                form.role ? autoTranslateUzToEn(form.role) : Promise.resolve(''),
+                form.content ? autoTranslateUzToEn(form.content) : Promise.resolve(''),
+            ]);
+            setForm((prev) => ({
+                ...prev,
+                role_en: roleEn || prev.role_en,
+                content_en: contentEn || prev.content_en,
+            }));
+            toast.success('Translated to English!');
+        } catch {
+            toast.error('Translation failed');
+        } finally {
+            setTranslating(false);
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
-        let error;
-        if (editingId) {
-            ({ error } = await supabase.from('testimonials').update(form).eq('id', editingId));
-        } else {
-            ({ error } = await supabase.from('testimonials').insert([form]));
+        const basePayload = {
+            name: form.name,
+            role: form.role,
+            content: form.content,
+            image_url: form.image_url,
+        };
+        const fullPayload = {
+            ...basePayload,
+            role_en: form.role_en || '',
+            content_en: form.content_en || '',
+        };
+
+        const save = (data) =>
+            editingId
+                ? supabase.from('testimonials').update(data).eq('id', editingId)
+                : supabase.from('testimonials').insert([data]);
+
+        let { error } = await save(fullPayload);
+        if (error && isSchemaColumnError(error)) {
+            ({ error } = await save(basePayload));
+            if (!error) {
+                toast.error('Saved base testimonial. Run migration_i18n.sql for EN columns.');
+                handleClose();
+                fetchTestimonials();
+                setSaving(false);
+                return;
+            }
         }
 
         if (!error) {
@@ -128,41 +176,75 @@ const TestimonialsManager = () => {
 
             {isFormOpen && (
                 <div className="surface-panel p-6 sm:p-8 mb-8 border-[color-mix(in_srgb,var(--gold)_40%,transparent)]">
-                    <h3 className="text-lg font-semibold mb-5 text-[var(--text)]">
-                        {editingId ? 'Edit Testimonial' : 'New Testimonial'}
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <h3 className="text-lg font-semibold text-[var(--text)]">
+                            {editingId ? 'Edit Testimonial' : 'New Testimonial'}
+                        </h3>
+                        <button
+                            type="button"
+                            onClick={handleAutoTranslate}
+                            disabled={translating}
+                            className="btn btn-outline !py-1.5 !px-3 text-xs"
+                        >
+                            {translating ? <Loader2 size={13} className="animate-spin" /> : <Languages size={13} />}
+                            Auto-translate to EN
+                        </button>
+                    </div>
                     <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-4">
-                        <div>
-                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Client Name</label>
-                            <input
-                                className={inputClasses}
-                                placeholder="e.g. Sarah Jenkins"
-                                value={form.name}
-                                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                required
-                            />
+                        <div className="md:col-span-2 grid md:grid-cols-3 gap-4">
+                            <div>
+                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Client Name</label>
+                                <input
+                                    className={inputClasses}
+                                    placeholder="e.g. Sarah Jenkins"
+                                    value={form.name}
+                                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Role (UZ)</label>
+                                <input
+                                    className={inputClasses}
+                                    placeholder="e.g. Kompaniya direktori"
+                                    value={form.role}
+                                    onChange={(e) => setForm({ ...form, role: e.target.value })}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Role (EN)</label>
+                                <input
+                                    className={inputClasses}
+                                    placeholder="e.g. CEO at TechFlow"
+                                    value={form.role_en}
+                                    onChange={(e) => setForm({ ...form, role_en: e.target.value })}
+                                />
+                            </div>
                         </div>
+
                         <div>
-                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Role</label>
-                            <input
-                                className={inputClasses}
-                                placeholder="e.g. CEO at TechFlow"
-                                value={form.role}
-                                onChange={(e) => setForm({ ...form, role: e.target.value })}
-                                required
-                            />
-                        </div>
-                        <div className="md:col-span-2">
-                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Testimonial Content</label>
+                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Content (UZ)</label>
                             <textarea
                                 className={`${inputClasses} resize-none`}
-                                placeholder="Client feedback..."
+                                placeholder="Mijoz fikri..."
                                 rows="4"
                                 value={form.content}
                                 onChange={(e) => setForm({ ...form, content: e.target.value })}
                                 required
                             />
                         </div>
+                        <div>
+                            <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Content (EN)</label>
+                            <textarea
+                                className={`${inputClasses} resize-none`}
+                                placeholder="English feedback..."
+                                rows="4"
+                                value={form.content_en}
+                                onChange={(e) => setForm({ ...form, content_en: e.target.value })}
+                            />
+                        </div>
+
                         <div className="md:col-span-2">
                             <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Avatar URL (Optional)</label>
                             <input

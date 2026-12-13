@@ -6,12 +6,15 @@ create table public.profile (
   id uuid primary key default uuid_generate_v4(),
   full_name text not null,
   role text not null,
+  role_en text,
   bio text,
+  bio_en text,
   hero_image_url text,
   cv_url text,
   email text,
   phone text,
   location text,
+  location_en text,
   github_link text,
   linkedin_link text,
   twitter_link text,
@@ -22,6 +25,7 @@ create table public.profile (
 create table public.skills (
   id uuid primary key default uuid_generate_v4(),
   name text not null,
+  name_en text,
   percentage integer not null check (percentage >= 0 and percentage <= 100),
   icon text, -- Lucide icon name
   created_at timestamp with time zone default timezone('utc'::text, now())
@@ -31,7 +35,9 @@ create table public.skills (
 create table public.services (
   id uuid primary key default uuid_generate_v4(),
   title text not null,
+  title_en text,
   description text not null,
+  description_en text,
   icon text, -- Lucide icon name
   created_at timestamp with time zone default timezone('utc'::text, now())
 );
@@ -40,9 +46,12 @@ create table public.services (
 create table public.projects (
   id uuid primary key default uuid_generate_v4(),
   title text not null,
+  title_en text,
   category text not null,
+  category_en text,
   image_url text,
   description text,
+  description_en text,
   technologies text[], -- Array of strings
   demo_link text,
   repo_link text,
@@ -54,7 +63,9 @@ create table public.testimonials (
   id uuid primary key default uuid_generate_v4(),
   name text not null,
   role text not null,
+  role_en text,
   content text not null,
+  content_en text,
   image_url text,
   created_at timestamp with time zone default timezone('utc'::text, now())
 );
@@ -121,9 +132,12 @@ values ('iqooow', 'Full-Stack Developer', 'I build accessible, pixel-perfect, se
 create table public.blogs (
   id uuid primary key default uuid_generate_v4(),
   title text not null,
+  title_en text,
   slug text not null unique,
   excerpt text,
+  excerpt_en text,
   content text not null,
+  content_en text,
   cover_url text,
   tags text[],
   published boolean default false,

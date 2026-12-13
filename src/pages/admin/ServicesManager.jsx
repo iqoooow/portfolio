@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Trash2, Plus, Layout, Smartphone, PenTool, Server, Share2, Database, Code, Loader2, Save, X, Edit3 } from 'lucide-react';
+import { Trash2, Plus, Layout, Smartphone, PenTool, Server, Share2, Database, Code, Loader2, Save, X, Edit3, Languages } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { autoTranslateUzToEn, isSchemaColumnError } from '../../lib/i18n';
 
 const IconMap = {
     Layout,
@@ -13,12 +14,13 @@ const IconMap = {
     Code,
 };
 
-const emptyForm = { title: '', description: '', icon: 'Code' };
+const emptyForm = { title: '', title_en: '', description: '', description_en: '', icon: 'Code' };
 
 const ServicesManager = () => {
     const [services, setServices] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [translating, setTranslating] = useState(false);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState(emptyForm);
@@ -54,20 +56,63 @@ const ServicesManager = () => {
     };
 
     const openEdit = (service) => {
-        setForm({ title: service.title, description: service.description, icon: service.icon || 'Code' });
+        setForm({
+            title: service.title || '',
+            title_en: service.title_en || '',
+            description: service.description || '',
+            description_en: service.description_en || '',
+            icon: service.icon || 'Code',
+        });
         setEditingId(service.id);
         setIsFormOpen(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    const handleAutoTranslate = async () => {
+        setTranslating(true);
+        try {
+            const [titleEn, descEn] = await Promise.all([
+                form.title ? autoTranslateUzToEn(form.title) : Promise.resolve(''),
+                form.description ? autoTranslateUzToEn(form.description) : Promise.resolve(''),
+            ]);
+            setForm((prev) => ({
+                ...prev,
+                title_en: titleEn || prev.title_en,
+                description_en: descEn || prev.description_en,
+            }));
+            toast.success('Translated to English!');
+        } catch {
+            toast.error('Translation failed');
+        } finally {
+            setTranslating(false);
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
-        let error;
-        if (editingId) {
-            ({ error } = await supabase.from('services').update(form).eq('id', editingId));
-        } else {
-            ({ error } = await supabase.from('services').insert([form]));
+        const basePayload = { title: form.title, description: form.description, icon: form.icon };
+        const fullPayload = {
+            ...basePayload,
+            title_en: form.title_en || '',
+            description_en: form.description_en || '',
+        };
+
+        const save = (data) =>
+            editingId
+                ? supabase.from('services').update(data).eq('id', editingId)
+                : supabase.from('services').insert([data]);
+
+        let { error } = await save(fullPayload);
+        if (error && isSchemaColumnError(error)) {
+            ({ error } = await save(basePayload));
+            if (!error) {
+                toast.error('Saved base service. Run migration_i18n.sql for EN columns.');
+                handleClose();
+                fetchServices();
+                setSaving(false);
+                return;
+            }
         }
 
         if (!error) {
@@ -128,18 +173,39 @@ const ServicesManager = () => {
 
             {isFormOpen && (
                 <div className="surface-panel p-6 sm:p-8 mb-8 border-[color-mix(in_srgb,var(--gold)_40%,transparent)]">
-                    <h3 className="text-lg font-semibold mb-5 text-[var(--text)]">
-                        {editingId ? 'Edit Service' : 'Offer New Solution'}
-                    </h3>
-                    <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <h3 className="text-lg font-semibold text-[var(--text)]">
+                            {editingId ? 'Edit Service' : 'Offer New Solution'}
+                        </h3>
+                        <button
+                            type="button"
+                            onClick={handleAutoTranslate}
+                            disabled={translating}
+                            className="btn btn-outline !py-1.5 !px-3 text-xs"
+                        >
+                            {translating ? <Loader2 size={13} className="animate-spin" /> : <Languages size={13} />}
+                            Auto-translate to EN
+                        </button>
+                    </div>
+                    <form onSubmit={handleSubmit} className="grid md:grid-cols-3 gap-4">
                         <div>
-                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Service Title</label>
+                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Title (UZ)</label>
                             <input
                                 className={inputClasses}
-                                placeholder="e.g. Cloud Infrastructure"
+                                placeholder="e.g. Veb-sayt yaratish"
                                 value={form.title}
                                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                                 required
+                            />
+                        </div>
+
+                        <div>
+                            <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Title (EN)</label>
+                            <input
+                                className={inputClasses}
+                                placeholder="e.g. Website Development"
+                                value={form.title_en}
+                                onChange={(e) => setForm({ ...form, title_en: e.target.value })}
                             />
                         </div>
 
@@ -158,19 +224,31 @@ const ServicesManager = () => {
                             </select>
                         </div>
 
-                        <div className="md:col-span-2">
-                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Description</label>
-                            <textarea
-                                className={`${inputClasses} resize-none`}
-                                placeholder="Explain what this service delivers..."
-                                rows="3"
-                                value={form.description}
-                                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                                required
-                            />
+                        <div className="md:col-span-3 grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Description (UZ)</label>
+                                <textarea
+                                    className={`${inputClasses} resize-none`}
+                                    placeholder="O'zbekcha tavsif..."
+                                    rows="3"
+                                    value={form.description}
+                                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Description (EN)</label>
+                                <textarea
+                                    className={`${inputClasses} resize-none`}
+                                    placeholder="English description..."
+                                    rows="3"
+                                    value={form.description_en}
+                                    onChange={(e) => setForm({ ...form, description_en: e.target.value })}
+                                />
+                            </div>
                         </div>
 
-                        <button type="submit" disabled={saving} className="btn-gold md:col-span-2 justify-center disabled:opacity-50">
+                        <button type="submit" disabled={saving} className="btn-gold md:col-span-3 justify-center disabled:opacity-50">
                             {saving ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}
                             {saving ? 'Saving...' : editingId ? 'Update Service' : 'Save Service'}
                         </button>
@@ -193,7 +271,10 @@ const ServicesManager = () => {
                                     <Icon size={20} />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <h4 className="font-semibold text-base text-[var(--text)] mb-1">{s.title}</h4>
+                                    <h4 className="font-semibold text-base text-[var(--text)] mb-0.5">{s.title}</h4>
+                                    {s.title_en && (
+                                        <p className="font-mono text-[11px] text-[var(--gold)] mb-1">{s.title_en}</p>
+                                    )}
                                     <p className="text-sm text-[var(--mute)] line-clamp-2 leading-relaxed">{s.description}</p>
                                 </div>
                                 <div className="flex items-center gap-1 shrink-0">

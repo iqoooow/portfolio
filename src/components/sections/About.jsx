@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useLanguage, useProfile } from '../../context/hooks';
 import { handleLiquidSpotlight } from '../../lib/liquid';
+import { useLocalizedValue } from '../../lib/i18n';
+import LocalizedText from '../ui/LocalizedText';
 
 const renderSkillIcon = (name = '', fallbackIcon = '') => {
     const n = name.toLowerCase();
@@ -75,6 +77,17 @@ const About = () => {
     const [skillsLoading, setSkillsLoading] = useState(true);
     const { lang } = useLanguage();
 
+    const activeProfile = profile || {};
+    const fallbackBio =
+        lang === 'uz'
+            ? 'Men web-ilovalar, backend API va ma’lumotlar bazasi arxitekturasini yaratishga ixtisoslashgan Full-Stack dasturchiman.'
+            : 'I am a Full-Stack & Backend developer focused on building reliable web applications, APIs, and scalable server architectures.';
+    const localizedBio = useLocalizedValue(
+        activeProfile.about_bio || activeProfile.bio || fallbackBio,
+        activeProfile.bio_en,
+        lang
+    );
+
     useEffect(() => {
         const getSkills = async () => {
             try {
@@ -104,8 +117,6 @@ const About = () => {
             </section>
         );
     }
-
-    const activeProfile = profile || {};
 
     return (
         <section
@@ -159,11 +170,7 @@ const About = () => {
                     </h2>
 
                     <p className="text-base text-[var(--mute)] leading-relaxed mb-8 whitespace-pre-line">
-                        {activeProfile.about_bio ||
-                            activeProfile.bio ||
-                            (lang === 'uz'
-                                ? 'Men web-ilovalar, backend API va ma’lumotlar bazasi arxitekturasini yaratishga ixtisoslashgan Full-Stack dasturchiman.'
-                                : 'I am a Full-Stack & Backend developer focused on building reliable web applications, APIs, and scalable server architectures.')}
+                        {localizedBio}
                     </p>
 
                     {skills.length > 0 && (
@@ -176,9 +183,11 @@ const About = () => {
                                     style={{ '--i': index }}
                                 >
                                     <span className="skill-chip-icon">
-                                        {renderSkillIcon(skill.name, skill.icon)}
+                                        {renderSkillIcon(`${skill.name} ${skill.name_en || ''}`, skill.icon)}
                                     </span>
-                                    <span>{skill.name}</span>
+                                    <span>
+                                        <LocalizedText uz={skill.name} en={skill.name_en} />
+                                    </span>
                                     <span className="font-mono text-xs text-[var(--mute)]">
                                         {skill.percentage}%
                                     </span>

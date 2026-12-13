@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Trash2, Plus, Code, Globe, Server, Database, Boxes, Loader2, Save, X, Edit3 } from 'lucide-react';
+import { Trash2, Plus, Code, Globe, Server, Database, Boxes, Loader2, Save, X, Edit3, Languages } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { autoTranslateUzToEn, isSchemaColumnError } from '../../lib/i18n';
 
 const IconMap = {
     Code,
@@ -11,12 +12,13 @@ const IconMap = {
     Boxes,
 };
 
-const emptyForm = { name: '', percentage: 50, icon: 'Code' };
+const emptyForm = { name: '', name_en: '', percentage: 50, icon: 'Code' };
 
 const SkillsManager = () => {
     const [skills, setSkills] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [translating, setTranslating] = useState(false);
     const [form, setForm] = useState(emptyForm);
     const [editingId, setEditingId] = useState(null);
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -52,20 +54,52 @@ const SkillsManager = () => {
     };
 
     const openEdit = (skill) => {
-        setForm({ name: skill.name, percentage: skill.percentage, icon: skill.icon || 'Code' });
+        setForm({
+            name: skill.name || '',
+            name_en: skill.name_en || '',
+            percentage: skill.percentage ?? 50,
+            icon: skill.icon || 'Code',
+        });
         setEditingId(skill.id);
         setIsFormOpen(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    const handleAutoTranslate = async () => {
+        if (!form.name) return;
+        setTranslating(true);
+        try {
+            const nameEn = await autoTranslateUzToEn(form.name);
+            setForm((prev) => ({ ...prev, name_en: nameEn || prev.name }));
+            toast.success('Translated to English!');
+        } catch {
+            toast.error('Translation failed');
+        } finally {
+            setTranslating(false);
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
-        let error;
-        if (editingId) {
-            ({ error } = await supabase.from('skills').update(form).eq('id', editingId));
-        } else {
-            ({ error } = await supabase.from('skills').insert([form]));
+        const basePayload = { name: form.name, percentage: form.percentage, icon: form.icon };
+        const fullPayload = { ...basePayload, name_en: form.name_en || '' };
+
+        const save = (data) =>
+            editingId
+                ? supabase.from('skills').update(data).eq('id', editingId)
+                : supabase.from('skills').insert([data]);
+
+        let { error } = await save(fullPayload);
+        if (error && isSchemaColumnError(error)) {
+            ({ error } = await save(basePayload));
+            if (!error) {
+                toast.error('Saved base skill. Run migration_i18n.sql for EN column.');
+                handleClose();
+                fetchSkills();
+                setSaving(false);
+                return;
+            }
         }
 
         if (!error) {
@@ -126,18 +160,39 @@ const SkillsManager = () => {
 
             {isFormOpen && (
                 <div className="surface-panel p-6 sm:p-8 mb-8 border-[color-mix(in_srgb,var(--gold)_40%,transparent)]">
-                    <h3 className="text-lg font-semibold mb-5 text-[var(--text)]">
-                        {editingId ? 'Edit Skill' : 'Define New Skill'}
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <h3 className="text-lg font-semibold text-[var(--text)]">
+                            {editingId ? 'Edit Skill' : 'Define New Skill'}
+                        </h3>
+                        <button
+                            type="button"
+                            onClick={handleAutoTranslate}
+                            disabled={translating || !form.name}
+                            className="btn btn-outline !py-1.5 !px-3 text-xs"
+                        >
+                            {translating ? <Loader2 size={13} className="animate-spin" /> : <Languages size={13} />}
+                            Auto-translate to EN
+                        </button>
+                    </div>
                     <form onSubmit={handleSubmit} className="grid md:grid-cols-4 gap-4 items-end">
-                        <div className="md:col-span-2">
-                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Skill Name</label>
+                        <div>
+                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Skill Name (UZ)</label>
                             <input
                                 className={inputClasses}
-                                placeholder="e.g. React, Python, PostgreSQL"
+                                placeholder="e.g. Ma'lumotlar bazasi"
                                 value={form.name}
                                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                                 required
+                            />
+                        </div>
+
+                        <div>
+                            <label className="text-xs font-medium text-[var(--gold)] mb-1.5 block">Skill Name (EN)</label>
+                            <input
+                                className={inputClasses}
+                                placeholder="e.g. Database Design"
+                                value={form.name_en}
+                                onChange={(e) => setForm({ ...form, name_en: e.target.value })}
                             />
                         </div>
 
@@ -197,6 +252,9 @@ const SkillsManager = () => {
                                     </div>
                                     <div>
                                         <h4 className="font-semibold text-base text-[var(--text)]">{s.name}</h4>
+                                        {s.name_en && s.name_en !== s.name && (
+                                            <p className="font-mono text-[11px] text-[var(--gold)]">{s.name_en}</p>
+                                        )}
                                         <div className="w-32 h-1.5 bg-[var(--bg)] rounded-full mt-2 overflow-hidden">
                                             <div className="h-full bg-[var(--gold)] rounded-full" style={{ width: `${s.percentage}%` }} />
                                         </div>

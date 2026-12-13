@@ -3,11 +3,16 @@ import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useLanguage } from '../../context/hooks';
 import { handleLiquidSpotlight } from '../../lib/liquid';
+import { useLocalizedValue } from '../../lib/i18n';
 
 const Testimonials = () => {
     const [items, setItems] = useState([]);
     const [activeIndex, setActiveIndex] = useState(0);
     const { lang } = useLanguage();
+
+    const current = items[activeIndex] || null;
+    const localizedContent = useLocalizedValue(current?.content || '', current?.content_en, lang);
+    const localizedRole = useLocalizedValue(current?.role || '', current?.role_en, lang);
 
     useEffect(() => {
         const fetchTestimonials = async () => {
@@ -32,7 +37,7 @@ const Testimonials = () => {
         return () => clearInterval(interval);
     }, [items.length]);
 
-    if (!items.length) {
+    if (!current) {
         return null;
     }
 
@@ -43,8 +48,6 @@ const Testimonials = () => {
     const prev = () => {
         setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
     };
-
-    const current = items[activeIndex];
 
     return (
         <section
@@ -92,7 +95,7 @@ const Testimonials = () => {
                     </div>
 
                     <p className="text-lg sm:text-xl font-medium leading-relaxed text-[var(--text)] mb-8">
-                        &ldquo;{current.content}&rdquo;
+                        &ldquo;{localizedContent}&rdquo;
                     </p>
 
                     <div className="flex items-center gap-3.5 pt-5 border-t border-[color-mix(in_srgb,var(--mute)_20%,transparent)]">
@@ -109,7 +112,7 @@ const Testimonials = () => {
                         )}
                         <div>
                             <h4 className="font-semibold text-sm text-[var(--text)]">{current.name}</h4>
-                            <span className="font-mono text-xs text-[var(--mute)]">{current.role}</span>
+                            <span className="font-mono text-xs text-[var(--mute)]">{localizedRole}</span>
                         </div>
                     </div>
 

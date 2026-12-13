@@ -5,6 +5,7 @@ import { useLanguage } from '../context/hooks';
 import { BookOpen, Calendar, ArrowRight, Search } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import SEO from '../components/SEO';
+import LocalizedText from '../components/ui/LocalizedText';
 
 const BlogPage = () => {
     const [blogs, setBlogs] = useState([]);
@@ -32,9 +33,12 @@ const BlogPage = () => {
     const allTags = [...new Set(blogs.flatMap((b) => b.tags || []))];
 
     const filtered = blogs.filter((b) => {
+        const q = search.toLowerCase();
         const matchSearch =
-            (b.title || '').toLowerCase().includes(search.toLowerCase()) ||
-            (b.excerpt || '').toLowerCase().includes(search.toLowerCase());
+            (b.title || '').toLowerCase().includes(q) ||
+            (b.title_en || '').toLowerCase().includes(q) ||
+            (b.excerpt || '').toLowerCase().includes(q) ||
+            (b.excerpt_en || '').toLowerCase().includes(q);
         const matchTag = activeTag ? (b.tags || []).includes(activeTag) : true;
         return matchSearch && matchTag;
     });
@@ -177,12 +181,12 @@ const BlogPage = () => {
                                                     </div>
 
                                                     <h2 className="text-xl font-semibold text-[var(--text)] group-hover:text-[var(--gold)] transition-colors mb-2">
-                                                        {blog.title}
+                                                        <LocalizedText uz={blog.title} en={blog.title_en} />
                                                     </h2>
 
                                                     {blog.excerpt && (
                                                         <p className="text-sm text-[var(--mute)] leading-relaxed line-clamp-2">
-                                                            {blog.excerpt}
+                                                            <LocalizedText uz={blog.excerpt} en={blog.excerpt_en} />
                                                         </p>
                                                     )}
                                                 </div>
