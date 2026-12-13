@@ -1,19 +1,26 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-
-const LanguageContext = createContext();
+import { useEffect, useState } from 'react';
+import { LanguageContext } from './hooks';
 
 const STORAGE_KEY = 'lang';
 
 const defaultLang = () => {
     if (typeof window === 'undefined') return 'uz';
-    return localStorage.getItem(STORAGE_KEY) || 'uz';
+    try {
+        return localStorage.getItem(STORAGE_KEY) || 'uz';
+    } catch {
+        return 'uz';
+    }
 };
 
 export const LanguageProvider = ({ children }) => {
     const [lang, setLang] = useState(defaultLang);
 
     useEffect(() => {
-        localStorage.setItem(STORAGE_KEY, lang);
+        try {
+            localStorage.setItem(STORAGE_KEY, lang);
+        } catch {
+            // Ignore storage errors
+        }
     }, [lang]);
 
     const toggleLang = () => {
@@ -26,7 +33,3 @@ export const LanguageProvider = ({ children }) => {
         </LanguageContext.Provider>
     );
 };
-
-export const useLanguage = () => useContext(LanguageContext);
-
-

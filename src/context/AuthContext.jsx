@@ -1,32 +1,43 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-
-const AuthContext = createContext({});
+import { AuthContext } from './hooks';
 
 export const AuthProvider = ({ children }) => {
     const [session, setSession] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        supabase.auth.getSession().then(({ data: { session } }) => {
-            setSession(session);
-            setLoading(false);
-        });
+        let active = true;
+
+        supabase.auth
+            .getSession()
+            .then(({ data: { session: currentSession } }) => {
+                if (!active) return;
+                setSession(currentSession);
+                setLoading(false);
+            })
+            .catch(() => {
+                if (active) setLoading(false);
+            });
 
         const {
             data: { subscription },
-        } = supabase.auth.onAuthStateChange((_event, session) => {
-            setSession(session);
+        } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+            if (active) {
+                setSession(nextSession);
+                setLoading(false);
+            }
         });
 
-        return () => subscription.unsubscribe();
+        return () => {
+            active = false;
+            subscription.unsubscribe();
+        };
     }, []);
 
     return (
         <AuthContext.Provider value={{ session, loading }}>
-            {!loading ? children : <div className="h-screen flex-center">Loading Auth...</div>}
+            {children}
         </AuthContext.Provider>
     );
 };
-
-export const useAuth = () => useContext(AuthContext);

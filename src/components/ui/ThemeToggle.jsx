@@ -1,35 +1,68 @@
 import { useState, useEffect } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
+const STORAGE_KEY = 'portfolio_theme';
+
 const ThemeToggle = () => {
-    const [theme, setTheme] = useState(
-        localStorage.getItem('theme') || 'light'
-    );
+    const [theme, setTheme] = useState(() => {
+        try {
+            return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
+        } catch {
+            return 'dark';
+        }
+    });
 
     useEffect(() => {
-        const root = window.document.body;
+        const root = document.documentElement;
+        root.setAttribute('data-theme', theme);
         if (theme === 'dark') {
             root.classList.add('dark');
         } else {
             root.classList.remove('dark');
         }
-        localStorage.setItem('theme', theme);
+        const metaTheme = document.querySelector('meta[name="theme-color"]:not([media])');
+        if (metaTheme) {
+            metaTheme.setAttribute('content', theme === 'dark' ? '#0a1020' : '#e9ecf3');
+        }
+        try {
+            localStorage.setItem(STORAGE_KEY, theme);
+        } catch {
+            // Ignore storage errors
+        }
     }, [theme]);
 
     const toggleTheme = () => {
-        setTheme(theme === 'dark' ? 'light' : 'dark');
+        setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
     };
+
+    const isDark = theme === 'dark';
 
     return (
         <button
+            type="button"
             onClick={toggleTheme}
-            className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-            aria-label="Toggle Theme"
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={!isDark}
+            className="liquid-control h-9 w-9 inline-flex items-center justify-center group"
         >
-            {theme === 'dark' ? (
-                <Sun className="w-5 h-5 text-yellow-400" />
+            <span
+                aria-hidden="true"
+                className={`absolute inset-1 rounded-lg opacity-50 group-hover:opacity-100 transition-opacity duration-300 ${
+                    isDark
+                        ? 'bg-[radial-gradient(circle,color-mix(in_srgb,var(--gold)_24%,transparent),transparent_72%)]'
+                        : 'bg-[radial-gradient(circle,color-mix(in_srgb,var(--light)_24%,transparent),transparent_72%)]'
+                }`}
+            />
+            {isDark ? (
+                <Sun
+                    size={16}
+                    className="relative z-10 text-[var(--gold)] transition-transform duration-300 group-hover:rotate-45"
+                />
             ) : (
-                <Moon className="w-5 h-5 text-slate-700" />
+                <Moon
+                    size={16}
+                    className="relative z-10 text-[var(--light)] transition-transform duration-300 group-hover:-rotate-12"
+                />
             )}
         </button>
     );

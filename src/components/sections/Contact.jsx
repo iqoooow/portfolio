@@ -1,153 +1,188 @@
-import { Mail, Phone, MessageCircle, Send, MapPin, Loader2 } from 'lucide-react';
+import { Mail, Phone, MessageCircle, Send, Loader2, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../../lib/supabase';
-import { useLanguage } from '../../context/LanguageContext';
-import { staggerContainer, staggerItem } from '../../lib/animations';
+import { useLanguage, useProfile } from '../../context/hooks';
+import { handleLiquidSpotlight } from '../../lib/liquid';
+
+const COOLDOWN_MS = 30000;
+const COOLDOWN_KEY = 'contact_last_submit_at';
 
 const Contact = () => {
-    const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
+    const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '', website: '' });
     const [sending, setSending] = useState(false);
-    const [status, setStatus] = useState(null); // null | 'success' | 'error'
+    const [status, setStatus] = useState(null); // null | 'success' | 'error' | 'cooldown'
     const { lang } = useLanguage();
+    const { profile } = useProfile();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (formData.website.trim() !== '') {
+            setStatus('success');
+            setFormData({ name: '', email: '', subject: '', message: '', website: '' });
+            return;
+        }
+
+        try {
+            const lastAt = Number(localStorage.getItem(COOLDOWN_KEY) || 0);
+            if (Date.now() - lastAt < COOLDOWN_MS) {
+                setStatus('cooldown');
+                return;
+            }
+        } catch {
+            // Ignore storage errors
+        }
+
+        const payload = {
+            name: formData.name.trim(),
+            email: formData.email.trim(),
+            subject: formData.subject.trim(),
+            message: formData.message.trim(),
+        };
+
+        if (!payload.name || !payload.email || !payload.subject || !payload.message) {
+            setStatus('error');
+            return;
+        }
+
         setSending(true);
         setStatus(null);
-        
-        // Anti-Gravity detail: Simulate slight delay for better UX feeling if DB is too fast
-        const minWait = new Promise(resolve => setTimeout(resolve, 800));
-        const dbReq = supabase.from('messages').insert([formData]);
-        
-        const [_, { error }] = await Promise.all([minWait, dbReq]);
+
+        const { error } = await supabase.from('messages').insert([payload]);
 
         if (!error) {
+            try {
+                localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+            } catch {
+                // Ignore storage errors
+            }
             setStatus('success');
-            setFormData({ name: '', email: '', subject: '', message: '' });
-            setTimeout(() => setStatus(null), 5000);
+            setFormData({ name: '', email: '', subject: '', message: '', website: '' });
         } else {
             setStatus('error');
-            setTimeout(() => setStatus(null), 5000);
         }
         setSending(false);
     };
 
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.id]: e.target.value });
+        setFormData((prev) => ({ ...prev, [e.target.id]: e.target.value }));
     };
 
+    const publicEmail = profile?.email || 'ixashix7@gmail.com';
+    const publicPhone = profile?.phone || '+998 95 580 16 00';
+
+    const channels = [
+        {
+            icon: MessageCircle,
+            label: 'Telegram',
+            value: '@iqooow',
+            href: 'https://t.me/iqooow',
+            external: true,
+        },
+        {
+            icon: Mail,
+            label: 'Email',
+            value: publicEmail,
+            href: `mailto:${publicEmail}`,
+            external: false,
+        },
+        {
+            icon: Phone,
+            label: lang === 'uz' ? 'Telefon' : 'Phone',
+            value: publicPhone,
+            href: `tel:${publicPhone.replace(/\s+/g, '')}`,
+            external: false,
+        },
+    ];
+
+    const inputClasses =
+        'w-full px-3.5 py-2.5 rounded bg-[var(--bg)] border border-[color-mix(in_srgb,var(--mute)_30%,transparent)] focus:outline-none focus:border-[var(--gold)] transition-colors text-sm text-[var(--text)] placeholder-[var(--mute)]';
+
     return (
-        <section id="contact" className="section-padding relative overflow-hidden">
-            {/* Background Decorations */}
-            <div className="absolute -top-40 -right-40 w-96 h-96 bg-purple-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-            <div className="absolute bottom-0 -left-40 w-96 h-96 bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-
-            <div className="container relative z-10">
-                <div className="grid lg:grid-cols-5 gap-16 lg:gap-24 items-center">
-                    
-                    {/* Info Column */}
-                    <motion.div 
-                        className="lg:col-span-2"
-                        initial={{ opacity: 0, x: -30 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.8 }}
-                    >
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-6 border border-indigo-100 dark:border-indigo-500/20">
-                            👋 {lang === 'uz' ? 'Salom Deng' : 'Say Hello'}
-                        </div>
-                        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-heading mb-6 tracking-tight text-gray-900 dark:text-white">
-                            {lang === 'uz' ? 'Keling, ' : "Let's "}
-                            <span className="gradient-text">
-                                {lang === 'uz' ? 'Bog‘lanamiz' : 'Work Together'}
-                            </span>
+        <section id="contact" className="section-padding">
+            <div className="container">
+                <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+                    {/* Left: Direct Channels */}
+                    <div className="lg:col-span-5">
+                        <span className="font-mono text-xs uppercase tracking-wider text-[var(--gold)] block mb-2">
+                            05 / {lang === 'uz' ? 'Bog‘lanish' : 'Contact'}
+                        </span>
+                        <h2 className="text-[clamp(1.8rem,4vw,2.8rem)] font-semibold tracking-[-0.028em] text-[var(--text)] mb-4">
+                            {lang === 'uz' ? 'Keyingi loyihani birga quramiz' : "Let's Work Together"}
                         </h2>
-                        <p className="text-lg text-gray-600 dark:text-gray-400 mb-12 leading-relaxed">
+                        <p className="text-sm sm:text-base text-[var(--mute)] mb-8 leading-relaxed">
                             {lang === 'uz'
-                                ? 'Yangi loyihangiz bormi yoki shunchaki savollaringiz bormi? Men bilan istalgan vaqtda bog‘lanishingiz mumkin.'
-                                : 'Have a project in mind, a question, or just want to say hi? My inbox is always open.'}
+                                ? 'Loyihangiz haqida qisqacha yozing yoki Telegram orqali to‘g‘ridan-to‘g‘ri bog‘laning. Odatda 24 soat ichida javob beraman.'
+                                : 'Share a brief overview of your project or message me directly on Telegram. I typically respond within 24 hours.'}
                         </p>
-                        
-                        <div className="space-y-8">
-                            <a href="mailto:ixashix7@gmail.com" className="flex items-center gap-6 group p-4 -ml-4 rounded-2xl hover:bg-white dark:hover:bg-white/5 transition-colors">
-                                <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform group-hover:bg-indigo-500 group-hover:text-white shadow-sm border border-indigo-100 dark:border-indigo-500/20">
-                                    <Mail size={24} />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
-                                        {lang === 'uz' ? 'Email' : 'Email'}
-                                    </p>
-                                    <h4 className="font-bold text-lg text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">ixashix7@gmail.com</h4>
-                                </div>
-                            </a>
-                            
-                            <a href="tel:+998955801600" className="flex items-center gap-6 group p-4 -ml-4 rounded-2xl hover:bg-white dark:hover:bg-white/5 transition-colors">
-                                <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform group-hover:bg-indigo-500 group-hover:text-white shadow-sm border border-indigo-100 dark:border-indigo-500/20">
-                                    <Phone size={24} />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
-                                        {lang === 'uz' ? 'Telefon' : 'Phone'}
-                                    </p>
-                                    <h4 className="font-bold text-lg text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">+998 95 580 16 00</h4>
-                                </div>
-                            </a>
-                            
-                            <a href="https://t.me/iqooow" target="_blank" rel="noopener noreferrer" className="flex items-center gap-6 group p-4 -ml-4 rounded-2xl hover:bg-white dark:hover:bg-white/5 transition-colors">
-                                <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform group-hover:bg-indigo-500 group-hover:text-white shadow-sm border border-indigo-100 dark:border-indigo-500/20">
-                                    <MessageCircle size={24} />
-                                </div>
-                                <div>
-                                    <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
-                                        Telegram
-                                    </p>
-                                    <h4 className="font-bold text-lg text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">@iqooow</h4>
-                                </div>
-                            </a>
+
+                        <div className="space-y-3">
+                            {channels.map((item) => (
+                                <a
+                                    key={item.label}
+                                    href={item.href}
+                                    target={item.external ? '_blank' : undefined}
+                                    rel={item.external ? 'noopener noreferrer' : undefined}
+                                    onPointerMove={handleLiquidSpotlight}
+                                    className="surface-panel flex items-center justify-between p-4 group"
+                                >
+                                    <div className="flex items-center gap-3.5">
+                                        <div className="w-9 h-9 rounded border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] bg-[var(--bg)] flex-center text-[var(--gold)]">
+                                            <item.icon size={17} />
+                                        </div>
+                                        <div>
+                                            <div className="font-mono text-[11px] uppercase tracking-wider text-[var(--mute)]">
+                                                {item.label}
+                                            </div>
+                                            <div className="text-sm font-semibold text-[var(--text)]">
+                                                {item.value}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <ArrowUpRight
+                                        size={16}
+                                        className="text-[var(--mute)] group-hover:text-[var(--gold)] transition-colors"
+                                    />
+                                </a>
+                            ))}
                         </div>
-                    </motion.div>
+                    </div>
 
-                    {/* Form Column */}
-                    <motion.div 
-                        className="lg:col-span-3"
-                        initial={{ opacity: 0, x: 30 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.8 }}
-                    >
-                        <div className="glass-card p-8 sm:p-12 rounded-[2.5rem] relative overflow-hidden bg-white dark:bg-[#0a0a0a]">
-                            {/* Success Overlay */}
-                            <AnimatePresence>
-                                {status === 'success' && (
-                                    <motion.div 
-                                        className="absolute inset-0 z-20 bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-md flex-center flex-col rounded-[2.5rem]"
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        exit={{ opacity: 0 }}
-                                    >
-                                        <motion.div 
-                                            className="w-20 h-20 rounded-full bg-green-100 dark:bg-green-500/20 text-green-500 flex-center mb-6"
-                                            initial={{ scale: 0.5 }}
-                                            animate={{ scale: 1 }}
-                                            transition={{ type: "spring", stiffness: 200 }}
-                                        >
-                                            <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
-                                        </motion.div>
-                                        <h3 className="text-2xl font-bold font-heading text-gray-900 dark:text-white mb-2">
-                                            {lang === 'uz' ? 'Xabar Yuborildi!' : 'Message Sent!'}
-                                        </h3>
-                                        <p className="text-gray-500 dark:text-gray-400">
-                                            {lang === 'uz' ? 'Tez orada siz bilan bog‘lanaman.' : "I'll get back to you shortly."}
+                    {/* Right: Order / Inquiry Form */}
+                    <div className="lg:col-span-7">
+                        <div onPointerMove={handleLiquidSpotlight} className="surface-panel p-6 sm:p-8">
+                            {status === 'success' && (
+                                <div className="mb-6 p-4 rounded border border-[var(--gold)] bg-[var(--bg)] flex items-start gap-3">
+                                    <CheckCircle2 size={18} className="text-[var(--gold)] shrink-0 mt-0.5" />
+                                    <div className="text-sm">
+                                        <p className="font-semibold text-[var(--text)]">
+                                            {lang === 'uz' ? 'Xabaringiz yuborildi!' : 'Message received!'}
                                         </p>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
+                                        <p className="text-[var(--mute)] mt-0.5">
+                                            {lang === 'uz'
+                                                ? 'Tez orada javob beraman. Shoshilinch bo‘lsa Telegramga yozing.'
+                                                : "I'll get back to you shortly. For urgent requests, reach out on Telegram."}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
 
-                            <form className="space-y-6 relative z-10" onSubmit={handleSubmit}>
-                                <div className="grid md:grid-cols-2 gap-6">
-                                    <div className="space-y-2 group">
-                                        <label htmlFor="name" className="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1 block group-focus-within:text-indigo-500 transition-colors">
+                            <form className="space-y-4" onSubmit={handleSubmit}>
+                                <div className="hidden" aria-hidden="true">
+                                    <label htmlFor="website">Website</label>
+                                    <input
+                                        id="website"
+                                        type="text"
+                                        value={formData.website}
+                                        onChange={handleChange}
+                                        tabIndex={-1}
+                                        autoComplete="off"
+                                    />
+                                </div>
+
+                                <div className="grid sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label htmlFor="name" className="block text-xs font-medium text-[var(--mute)] mb-1.5">
                                             {lang === 'uz' ? 'Ismingiz' : 'Your Name'}
                                         </label>
                                         <input
@@ -155,81 +190,110 @@ const Contact = () => {
                                             type="text"
                                             value={formData.name}
                                             onChange={handleChange}
-                                            placeholder="John Doe"
-                                            className="w-full px-5 py-4 rounded-2xl bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all font-medium text-gray-900 dark:text-white placeholder-gray-400"
+                                            placeholder={lang === 'uz' ? 'Ism familiya' : 'John Doe'}
+                                            className={inputClasses}
                                             required
                                         />
                                     </div>
-                                    <div className="space-y-2 group">
-                                        <label htmlFor="email" className="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1 block group-focus-within:text-indigo-500 transition-colors">
-                                            {lang === 'uz' ? 'Email Manzilingiz' : 'Email Address'}
+                                    <div>
+                                        <label htmlFor="email" className="block text-xs font-medium text-[var(--mute)] mb-1.5">
+                                            {lang === 'uz' ? 'Email manzilingiz' : 'Email Address'}
                                         </label>
                                         <input
                                             id="email"
                                             type="email"
                                             value={formData.email}
                                             onChange={handleChange}
-                                            placeholder="john@example.com"
-                                            className="w-full px-5 py-4 rounded-2xl bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all font-medium text-gray-900 dark:text-white placeholder-gray-400"
+                                            placeholder="name@company.com"
+                                            className={inputClasses}
                                             required
                                         />
                                     </div>
                                 </div>
 
-                                <div className="space-y-2 group">
-                                    <label htmlFor="subject" className="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1 block group-focus-within:text-indigo-500 transition-colors">
-                                        {lang === 'uz' ? 'Mavzu' : 'Subject'}
+                                <div>
+                                    <label htmlFor="subject" className="block text-xs font-medium text-[var(--mute)] mb-1.5">
+                                        {lang === 'uz' ? 'Loyiha turi / Mavzu' : 'Project Type / Subject'}
                                     </label>
                                     <input
                                         id="subject"
                                         type="text"
                                         value={formData.subject}
                                         onChange={handleChange}
-                                        placeholder="Project Inquiry"
-                                        className="w-full px-5 py-4 rounded-2xl bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all font-medium text-gray-900 dark:text-white placeholder-gray-400"
+                                        placeholder={lang === 'uz' ? 'Masalan: Backend API yoki Telegram bot' : 'e.g. Backend API or Web Platform'}
+                                        className={inputClasses}
                                         required
                                     />
                                 </div>
 
-                                <div className="space-y-2 group">
-                                    <label htmlFor="message" className="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1 block group-focus-within:text-indigo-500 transition-colors">
-                                        {lang === 'uz' ? 'Xabar' : 'Message'}
+                                <div>
+                                    <label htmlFor="message" className="block text-xs font-medium text-[var(--mute)] mb-1.5">
+                                        {lang === 'uz' ? 'Loyiha tafsilotlari' : 'Project Details'}
                                     </label>
                                     <textarea
                                         id="message"
                                         rows="5"
                                         value={formData.message}
                                         onChange={handleChange}
-                                        placeholder="Tell me about your project..."
-                                        className="w-full px-5 py-4 rounded-2xl bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all resize-none font-medium text-gray-900 dark:text-white placeholder-gray-400"
+                                        placeholder={
+                                            lang === 'uz'
+                                                ? 'Maqsad, muddat va asosiy talablar haqida qisqacha yozing...'
+                                                : 'Briefly describe your goals, scope, and timeline...'
+                                        }
+                                        className={`${inputClasses} resize-none`}
                                         required
-                                    ></textarea>
+                                    />
                                 </div>
-                                
+
                                 {status === 'error' && (
-                                    <p className="text-red-500 text-sm font-medium px-2">Something went wrong. Please try again.</p>
+                                    <p className="text-red-400 text-xs font-medium">
+                                        {lang === 'uz'
+                                            ? 'Xatolik yuz berdi. Maydonlarni tekshirib qayta urining.'
+                                            : 'Something went wrong. Please check all fields and try again.'}
+                                    </p>
                                 )}
 
-                                <button 
-                                    type="submit" 
-                                    disabled={sending} 
-                                    className={`btn btn-primary w-full py-4 text-base rounded-2xl flex-center gap-2 transition-all ${sending ? 'opacity-80 cursor-wait' : ''}`}
-                                >
-                                    {sending ? (
-                                        <>
-                                            <Loader2 size={20} className="animate-spin" />
-                                            {lang === 'uz' ? 'Yuborilmoqda...' : 'Sending...'}
-                                        </>
-                                    ) : (
-                                        <>
-                                            {lang === 'uz' ? 'Xabar Yuborish' : 'Send Message'}
-                                            <Send size={18} />
-                                        </>
-                                    )}
-                                </button>
+                                {status === 'cooldown' && (
+                                    <p className="text-[var(--gold)] text-xs font-medium">
+                                        {lang === 'uz'
+                                            ? 'Iltimos, qayta yuborishdan oldin 30 soniya kuting.'
+                                            : 'Please wait 30 seconds before sending another message.'}
+                                    </p>
+                                )}
+
+                                <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <button
+                                        type="submit"
+                                        disabled={sending}
+                                        className={`btn-gold w-full sm:w-auto ${
+                                            sending ? 'opacity-75 cursor-wait' : ''
+                                        }`}
+                                    >
+                                        {sending ? (
+                                            <>
+                                                <Loader2 size={16} className="animate-spin" />
+                                                {lang === 'uz' ? 'Yuborilmoqda...' : 'Sending...'}
+                                            </>
+                                        ) : (
+                                            <>
+                                                {lang === 'uz' ? 'Xabar yuborish' : 'Send Message'}
+                                                <Send size={15} />
+                                            </>
+                                        )}
+                                    </button>
+
+                                    <a
+                                        href="https://t.me/iqooow"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-xs font-medium text-[var(--light)] hover:text-[var(--gold)] text-center sm:text-right transition-colors"
+                                    >
+                                        {lang === 'uz' ? 'Yoki Telegramda yozing: @iqooow' : 'Or message on Telegram: @iqooow'}
+                                    </a>
+                                </div>
                             </form>
                         </div>
-                    </motion.div>
+                    </div>
                 </div>
             </div>
         </section>

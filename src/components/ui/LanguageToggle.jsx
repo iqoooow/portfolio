@@ -1,18 +1,35 @@
-import { useLanguage } from '../../context/LanguageContext';
+import { Globe } from 'lucide-react';
+import { useLanguage } from '../../context/hooks';
 
 const LanguageToggle = () => {
     const { lang, toggleLang } = useLanguage();
+    const isEn = lang === 'en';
 
     return (
         <button
+            type="button"
+            role="switch"
+            aria-checked={isEn}
             onClick={toggleLang}
-            className="px-3 py-1 rounded-full border text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            title={isEn ? 'Language: EN (switch to UZ)' : 'Til: UZ (EN ga o‘tkazish)'}
+            aria-label={isEn ? 'Current language English, switch to Uzbek' : 'Hozirgi til O‘zbekcha, Inglizchaga o‘tkazish'}
+            className="globe-switch"
         >
-            {lang === 'uz' ? 'UZ' : 'EN'}
+            <span className="globe-switch-label" data-active={!isEn}>
+                UZ
+            </span>
+            <span className="globe-switch-label" data-active={isEn}>
+                EN
+            </span>
+            <span
+                aria-hidden="true"
+                data-lang={lang}
+                className="globe-knob-3d"
+            >
+                <Globe size={16} strokeWidth={1.9} />
+            </span>
         </button>
     );
 };
 
 export default LanguageToggle;
-
-

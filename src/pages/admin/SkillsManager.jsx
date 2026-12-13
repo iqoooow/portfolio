@@ -1,169 +1,225 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Trash2, Plus, Code, Globe, Server, Database, Boxes, Sparkles, Loader2, Save, X } from 'lucide-react';
+import { Trash2, Plus, Code, Globe, Server, Database, Boxes, Loader2, Save, X, Edit3 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 const IconMap = {
-    Code: Code,
-    Globe: Globe,
-    Server: Server,
-    Database: Database,
-    Boxes: Boxes
+    Code,
+    Globe,
+    Server,
+    Database,
+    Boxes,
 };
+
+const emptyForm = { name: '', percentage: 50, icon: 'Code' };
 
 const SkillsManager = () => {
     const [skills, setSkills] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [form, setForm] = useState({ name: '', percentage: 50, icon: 'Code' });
+    const [form, setForm] = useState(emptyForm);
+    const [editingId, setEditingId] = useState(null);
     const [isFormOpen, setIsFormOpen] = useState(false);
 
     const icons = Object.keys(IconMap);
 
-    useEffect(() => {
-        fetchSkills();
-    }, []);
-
-    const fetchSkills = async () => {
+    const fetchSkills = useCallback(async () => {
         const { data } = await supabase.from('skills').select('*').order('percentage', { ascending: false });
         if (data) setSkills(data);
         setLoading(false);
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+        supabase
+            .from('skills')
+            .select('*')
+            .order('percentage', { ascending: false })
+            .then(({ data }) => {
+                if (!active) return;
+                if (data) setSkills(data);
+                setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const handleClose = () => {
+        setIsFormOpen(false);
+        setEditingId(null);
+        setForm(emptyForm);
+    };
+
+    const openEdit = (skill) => {
+        setForm({ name: skill.name, percentage: skill.percentage, icon: skill.icon || 'Code' });
+        setEditingId(skill.id);
+        setIsFormOpen(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
-        const { error } = await supabase.from('skills').insert([form]);
+        let error;
+        if (editingId) {
+            ({ error } = await supabase.from('skills').update(form).eq('id', editingId));
+        } else {
+            ({ error } = await supabase.from('skills').insert([form]));
+        }
+
         if (!error) {
-            setForm({ name: '', percentage: 50, icon: 'Code' });
-            setIsFormOpen(false);
+            toast.success(editingId ? 'Skill updated!' : 'Skill added!');
+            handleClose();
             fetchSkills();
         } else {
-            alert(error.message);
+            toast.error(error.message);
         }
         setSaving(false);
     };
 
     const handleDelete = async (id) => {
         if (!confirm('Permanently remove this skill?')) return;
-        await supabase.from('skills').delete().eq('id', id);
-        fetchSkills();
+        const { error } = await supabase.from('skills').delete().eq('id', id);
+        if (!error) {
+            toast.success('Skill removed!');
+            fetchSkills();
+        } else {
+            toast.error(error.message);
+        }
     };
 
-    if (loading) return (
-        <div className="animate-pulse space-y-6">
-            <div className="h-10 w-48 bg-gray-200 dark:bg-gray-800 rounded"></div>
-            <div className="grid md:grid-cols-2 gap-4">
-                {[1, 2, 3, 4].map(i => <div key={i} className="h-24 bg-gray-200 dark:bg-gray-800 rounded-2xl"></div>)}
+    const inputClasses =
+        'w-full px-3.5 py-2.5 rounded bg-[var(--bg)] border border-[color-mix(in_srgb,var(--mute)_30%,transparent)] focus:outline-none focus:border-[var(--gold)] transition-colors text-sm text-[var(--text)]';
+
+    if (loading) {
+        return (
+            <div className="animate-pulse space-y-6">
+                <div className="h-10 w-48 bg-[var(--panel)] rounded" />
+                <div className="grid md:grid-cols-2 gap-4">
+                    {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="h-24 bg-[var(--panel)] rounded-[10px]" />
+                    ))}
+                </div>
             </div>
-        </div>
-    );
+        );
+    }
 
     return (
-        <div className="animate-fade-in max-w-5xl mx-auto">
-            <div className="flex justify-between items-center mb-8">
-                <h2 className="text-3xl font-bold font-heading flex items-center gap-3 text-gray-900 dark:text-white">
-                    <div className="w-12 h-12 bg-indigo-100 dark:bg-indigo-500/20 rounded-xl flex-center text-indigo-600 dark:text-indigo-400">
-                        <Code size={24} />
-                    </div>
+        <div className="max-w-5xl mx-auto">
+            <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.028em] flex items-center gap-3 text-[var(--text)]">
+                    <span className="w-10 h-10 rounded border border-[var(--gold)] bg-[var(--panel)] flex-center text-[var(--gold)]">
+                        <Code size={20} />
+                    </span>
                     Skill Arsenal
                 </h2>
-                <button 
-                    onClick={() => setIsFormOpen(!isFormOpen)}
-                    className={`btn ${isFormOpen ? 'btn-outline border-gray-200 dark:border-white/10' : 'btn-primary'} flex items-center gap-2 px-6 py-3 rounded-2xl shadow-glow`}
+                <button
+                    type="button"
+                    onClick={isFormOpen ? handleClose : () => setIsFormOpen(true)}
+                    className={isFormOpen ? 'btn btn-outline' : 'btn-gold !py-2.5 !px-5 text-sm'}
                 >
-                    {isFormOpen ? <X size={20} /> : <Plus size={20} />}
+                    {isFormOpen ? <X size={17} /> : <Plus size={17} />}
                     {isFormOpen ? 'Cancel' : 'Add New Skill'}
                 </button>
             </div>
 
-            {/* Create Form */}
-            <div className={`overflow-hidden transition-all duration-500 ease-in-out ${isFormOpen ? 'max-h-[500px] mb-12 opacity-100' : 'max-h-0 mb-0 opacity-0'}`}>
-                <div className="glass-card p-8 rounded-[2rem] border-2 border-indigo-500/20 shadow-glow-lg">
-                    <h3 className="text-xl font-bold font-heading mb-6 flex items-center gap-2">
-                        <Sparkles size={20} className="text-indigo-500" />
-                        Define New Skill
+            {isFormOpen && (
+                <div className="surface-panel p-6 sm:p-8 mb-8 border-[color-mix(in_srgb,var(--gold)_40%,transparent)]">
+                    <h3 className="text-lg font-semibold mb-5 text-[var(--text)]">
+                        {editingId ? 'Edit Skill' : 'Define New Skill'}
                     </h3>
-                    <form onSubmit={handleSubmit} className="grid md:grid-cols-4 gap-6 items-end">
-                        <div className="md:col-span-2 space-y-2 group">
-                            <label className="text-sm font-semibold text-gray-600 dark:text-gray-400 ml-1 block group-focus-within:text-indigo-500">Skill Name</label>
-                            <input 
-                                className="w-full px-5 py-4 rounded-2xl bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all font-medium" 
-                                placeholder="e.g. Next.js Architecture" 
-                                value={form.name} 
-                                onChange={e => setForm({ ...form, name: e.target.value })} 
-                                required 
+                    <form onSubmit={handleSubmit} className="grid md:grid-cols-4 gap-4 items-end">
+                        <div className="md:col-span-2">
+                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Skill Name</label>
+                            <input
+                                className={inputClasses}
+                                placeholder="e.g. React, Python, PostgreSQL"
+                                value={form.name}
+                                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                required
                             />
                         </div>
 
-                        <div className="space-y-2 group">
-                            <label className="text-sm font-semibold text-gray-600 dark:text-gray-400 ml-1 block group-focus-within:text-indigo-500">Proficiency ({form.percentage}%)</label>
-                            <div className="flex items-center gap-4 px-5 py-4 rounded-2xl bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-white/10">
-                                <input 
-                                    type="range" 
-                                    min="0" 
-                                    max="100" 
-                                    value={form.percentage} 
-                                    onChange={e => setForm({ ...form, percentage: parseInt(e.target.value) })} 
-                                    className="flex-1 accent-indigo-500" 
+                        <div>
+                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">
+                                Proficiency ({form.percentage}%)
+                            </label>
+                            <div className="px-3.5 py-2.5 rounded bg-[var(--bg)] border border-[color-mix(in_srgb,var(--mute)_30%,transparent)]">
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="100"
+                                    value={form.percentage}
+                                    onChange={(e) => setForm({ ...form, percentage: parseInt(e.target.value, 10) })}
+                                    className="w-full accent-[var(--gold)]"
                                 />
                             </div>
                         </div>
 
-                        <div className="space-y-2 group">
-                            <label className="text-sm font-semibold text-gray-600 dark:text-gray-400 ml-1 block group-focus-within:text-indigo-500">Visual Icon</label>
-                            <select 
-                                className="w-full px-5 py-4 rounded-2xl bg-gray-50 dark:bg-[#111] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-indigo-500 transition-all font-medium appearance-none" 
-                                value={form.icon} 
-                                onChange={e => setForm({ ...form, icon: e.target.value })}
+                        <div>
+                            <label className="text-xs font-medium text-[var(--mute)] mb-1.5 block">Fallback Icon</label>
+                            <select
+                                className={inputClasses}
+                                value={form.icon}
+                                onChange={(e) => setForm({ ...form, icon: e.target.value })}
                             >
-                                {icons.map(icon => <option key={icon} value={icon}>{icon}</option>)}
+                                {icons.map((icon) => (
+                                    <option key={icon} value={icon}>
+                                        {icon}
+                                    </option>
+                                ))}
                             </select>
                         </div>
 
-                        <button 
-                            disabled={saving}
-                            className="btn btn-primary md:col-span-4 py-4 rounded-2xl shadow-glow active:scale-[0.98] disabled:opacity-50"
-                        >
-                            {saving ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />}
-                            {saving ? 'Registering Skill...' : 'Save Skill to Arsenal'}
+                        <button type="submit" disabled={saving} className="btn-gold md:col-span-4 justify-center disabled:opacity-50">
+                            {saving ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}
+                            {saving ? 'Saving...' : editingId ? 'Update Skill' : 'Save Skill'}
                         </button>
                     </form>
                 </div>
-            </div>
+            )}
 
-            {/* List */}
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid md:grid-cols-2 gap-4">
                 {skills.length === 0 ? (
-                    <div className="md:col-span-2 glass-card p-12 rounded-[2.5rem] text-center">
-                        <p className="text-gray-500 text-lg">No skills added yet. Start building your arsenal!</p>
+                    <div className="md:col-span-2 surface-panel p-12 text-center">
+                        <p className="text-sm text-[var(--mute)]">No skills added yet.</p>
                     </div>
                 ) : (
-                    skills.map((s, index) => {
+                    skills.map((s) => {
                         const Icon = IconMap[s.icon] || Code;
                         return (
-                            <div key={s.id} className="glass-card p-6 rounded-[2rem] flex justify-between items-center group hover:border-indigo-500/30 transition-all duration-300">
-                                <div className="flex items-center gap-5">
-                                    <div className="w-16 h-16 rounded-2xl bg-gray-50 dark:bg-white/5 flex-center flex-col border border-gray-100 dark:border-white/5 group-hover:bg-indigo-500 group-hover:text-white transition-all duration-500">
-                                        <Icon size={24} className="mb-0.5" />
-                                        <span className="text-[10px] font-bold opacity-80">{s.percentage}%</span>
+                            <div key={s.id} className="surface-panel p-5 flex justify-between items-center group">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded border border-[color-mix(in_srgb,var(--gold)_35%,transparent)] bg-[var(--bg)] flex-center flex-col text-[var(--gold)]">
+                                        <Icon size={18} />
+                                        <span className="font-mono text-[10px]">{s.percentage}%</span>
                                     </div>
                                     <div>
-                                        <h4 className="font-bold text-lg text-gray-900 dark:text-white group-hover:text-indigo-500 transition-colors">{s.name}</h4>
-                                        <div className="w-32 h-1.5 bg-gray-100 dark:bg-white/10 rounded-full mt-2 overflow-hidden">
-                                            <div 
-                                                className="h-full bg-indigo-500 rounded-full" 
-                                                style={{ width: `${s.percentage}%` }}
-                                            />
+                                        <h4 className="font-semibold text-base text-[var(--text)]">{s.name}</h4>
+                                        <div className="w-32 h-1.5 bg-[var(--bg)] rounded-full mt-2 overflow-hidden">
+                                            <div className="h-full bg-[var(--gold)] rounded-full" style={{ width: `${s.percentage}%` }} />
                                         </div>
                                     </div>
                                 </div>
-                                <button 
-                                    onClick={() => handleDelete(s.id)} 
-                                    className="p-3 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-all opacity-0 group-hover:opacity-100"
-                                    title="Remove"
-                                >
-                                    <Trash2 size={20} />
-                                </button>
+                                <div className="flex items-center gap-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => openEdit(s)}
+                                        className="p-2 text-[var(--light)] hover:text-[var(--gold)] rounded transition-colors"
+                                        title="Edit"
+                                    >
+                                        <Edit3 size={16} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDelete(s.id)}
+                                        className="p-2 text-[var(--mute)] hover:text-red-400 rounded transition-colors"
+                                        title="Remove"
+                                    >
+                                        <Trash2 size={17} />
+                                    </button>
+                                </div>
                             </div>
                         );
                     })

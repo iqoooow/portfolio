@@ -1,196 +1,267 @@
 import { useState, useEffect } from 'react';
-import { ExternalLink, Github, X, Eye } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ExternalLink, Github, X, ArrowUpRight, FolderGit2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
-import { useLanguage } from '../../context/LanguageContext';
-import { staggerContainer, staggerItem, spring } from '../../lib/animations';
+import { useLanguage } from '../../context/hooks';
+import { handleLiquidTilt3D, resetLiquidTilt3D } from '../../lib/liquid';
 
 const Portfolio = () => {
     const [projects, setProjects] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [selectedProject, setSelectedProject] = useState(null);
     const { lang } = useLanguage();
 
     useEffect(() => {
         const getProjects = async () => {
-            const { data } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
-            if (data) setProjects(data);
+            try {
+                const { data } = await supabase
+                    .from('projects')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (data) setProjects(data);
+            } finally {
+                setIsLoading(false);
+            }
         };
         getProjects();
     }, []);
 
-    // Skeleton loader
-    if (projects.length === 0) {
-         return (
-            <section id="portfolio" className="section-padding bg-gray-50 dark:bg-[#080808]">
-                <div className="container">
-                    <div className="text-center max-w-2xl mx-auto mb-16">
-                        <div className="h-10 w-64 bg-gray-200 dark:bg-gray-800 rounded animate-pulse mx-auto mb-4"></div>
-                        <div className="h-4 w-48 bg-gray-200 dark:bg-gray-800 rounded animate-pulse mx-auto"></div>
-                    </div>
-                    <div className="grid md:grid-cols-2 gap-8">
-                         {[1, 2].map(i => (
-                             <div key={i} className="h-[400px] bg-gray-200 dark:bg-gray-800 rounded-3xl animate-pulse"></div>
-                         ))}
-                    </div>
-                </div>
-            </section>
-         )
-    }
+    useEffect(() => {
+        if (!selectedProject) return;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setSelectedProject(null);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [selectedProject]);
 
     return (
-        <section id="portfolio" className="section-padding relative">
-            {/* Soft background separation */}
-            <div className="absolute inset-0 bg-gray-50 dark:bg-[#080808] -z-10"></div>
-            
+        <section
+            id="portfolio"
+            className="section-padding border-b border-[color-mix(in_srgb,var(--mute)_20%,transparent)]"
+        >
             <div className="container">
-                <motion.div 
-                    className="text-center max-w-2xl mx-auto mb-20"
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.6 }}
-                >
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white dark:bg-white/5 text-xs font-semibold text-gray-600 dark:text-gray-300 mb-6 border border-gray-200 dark:border-white/10 shadow-sm">
-                        🚀 {lang === 'uz' ? 'Mening ishim' : 'My Work'}
-                    </div>
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-heading mb-6 tracking-tight text-gray-900 dark:text-white">
-                        {lang === 'uz' ? 'Tanlangan ' : 'Featured '}
-                        <span className="gradient-text">
-                            {lang === 'uz' ? 'loyihalar' : 'Projects'}
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+                    <div>
+                        <span className="font-mono text-xs uppercase tracking-wider text-[var(--gold)] block mb-2">
+                            01 / {lang === 'uz' ? 'Portfolio' : 'Selected Work'}
                         </span>
-                    </h2>
-                    <p className="text-gray-600 dark:text-gray-400 text-lg">
+                        <h2 className="text-[clamp(1.8rem,4vw,2.8rem)] font-semibold tracking-[-0.028em] text-[var(--text)]">
+                            {lang === 'uz' ? 'Tanlangan loyihalar' : 'Featured Projects'}
+                        </h2>
+                    </div>
+                    <p className="text-sm sm:text-base text-[var(--mute)] max-w-md">
                         {lang === 'uz'
-                            ? 'Texnologiya va dizaynni birlashtirgan so‘nggi ishlarim.'
-                            : 'A selection of my recent work bridging technology and design.'}
+                            ? 'Amaliyotda ishlayotgan web-ilovalar, API tizimlar va boshqaruv panellari.'
+                            : 'Production web applications, backend APIs, and custom admin systems.'}
                     </p>
-                </motion.div>
+                </div>
 
-                <motion.div 
-                    className="grid md:grid-cols-2 gap-8 lg:gap-12"
-                    initial="initial"
-                    whileInView="animate"
-                    viewport={{ once: true }}
-                    variants={staggerContainer}
-                >
-                    {projects.map((project, index) => (
-                        <motion.div
-                            key={project.id}
-                            variants={staggerItem}
-                            className="group relative rounded-[2.5rem] overflow-hidden cursor-pointer bg-white dark:bg-[#0a0a0a] border border-gray-200 dark:border-white/5 shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2"
-                            onClick={() => setSelectedProject(project)}
-                        >
-                            {/* Image Container with subtle zoom */}
-                            <div className="relative h-[320px] sm:h-[400px] overflow-hidden bg-gray-100 dark:bg-gray-900">
-                                <img
-                                    src={project.image_url || 'https://placehold.co/800x600/1a1a1a/ffffff?text=Project'}
-                                    alt={project.title}
-                                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                                    loading="lazy"
-                                    decoding="async"
-                                />
-                                {/* Soft overlay for better text contrast */}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-80 group-hover:opacity-90 transition-opacity duration-300"></div>
-                            </div>
-
-                            {/* Content */}
-                            <div className="absolute inset-0 flex flex-col justify-end p-8 sm:p-10 z-10 pointer-events-none">
-                                <div className="translate-y-4 group-hover:translate-y-0 transition-transform duration-500 ease-out">
-                                    <span className="inline-block px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold mb-3 backdrop-blur-md border border-indigo-500/30">
-                                        {project.category}
-                                    </span>
-                                    <h3 className="text-2xl sm:text-3xl font-bold text-white mb-2">{project.title}</h3>
-                                    
-                                    <div className="overflow-hidden">
-                                        <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 translate-y-full group-hover:translate-y-0 transition-all duration-500 ease-out delay-100 mt-4 pointer-events-auto">
-                                            <button className="flex items-center gap-2 px-5 py-2.5 bg-white text-black rounded-full text-sm font-semibold hover:bg-gray-200 transition-colors">
-                                                <Eye size={16} /> View Details
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </motion.div>
-                    ))}
-                </motion.div>
-            </div>
-
-            {/* Modal */}
-            <AnimatePresence>
-                {selectedProject && (
-                    <motion.div 
-                        className="fixed inset-0 z-[100] flex-center p-4 sm:p-6 bg-black/60 backdrop-blur-md"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={() => setSelectedProject(null)}
-                    >
-                        <motion.div
-                            className="bg-white dark:bg-[#0a0a0a] w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-[2.5rem] shadow-2xl relative border border-gray-200 dark:border-white/10"
-                            initial={{ scale: 0.9, y: 20, opacity: 0 }}
-                            animate={{ scale: 1, y: 0, opacity: 1 }}
-                            exit={{ scale: 0.9, y: 20, opacity: 0 }}
-                            transition={spring}
-                            onClick={e => e.stopPropagation()}
-                        >
-                            <button
-                                className="absolute top-6 right-6 p-2 rounded-full bg-black/5 dark:bg-white/10 hover:bg-red-500 hover:text-white transition-colors z-20"
-                                onClick={() => setSelectedProject(null)}
+                {isLoading ? (
+                    <div className="projects-grid-3d">
+                        {[1, 2, 3].map((i) => (
+                            <div
+                                key={i}
+                                className="h-[340px] bg-[var(--panel)] border border-[color-mix(in_srgb,var(--mute)_25%,transparent)] rounded-[10px] animate-pulse"
+                            />
+                        ))}
+                    </div>
+                ) : projects.length === 0 ? (
+                    <div className="surface-panel p-10 text-center">
+                        <FolderGit2 size={28} className="mx-auto text-[var(--mute)] mb-3" />
+                        <p className="text-sm text-[var(--mute)]">
+                            {lang === 'uz' ? 'Hozircha loyihalar qo‘shilmagan.' : 'No projects published yet.'}
+                        </p>
+                    </div>
+                ) : (
+                    <div className="projects-grid-3d">
+                        {projects.map((project) => (
+                            <article
+                                key={project.id}
+                                onClick={() => setSelectedProject(project)}
+                                onPointerMove={handleLiquidTilt3D}
+                                onPointerLeave={resetLiquidTilt3D}
+                                className="project-card-3d group"
                             >
-                                <X size={20} />
-                            </button>
-
-                            <div className="relative h-[300px] sm:h-[450px] overflow-hidden bg-gray-100 dark:bg-gray-900 rounded-t-[2.5rem]">
-                                <img src={selectedProject.image_url || 'https://placehold.co/800x600/1a1a1a/ffffff?text=Project'} alt={selectedProject.title} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                            </div>
-
-                            <div className="p-8 sm:p-12 -mt-20 relative z-10">
-                                <div className="glass-card p-6 rounded-3xl mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
-                                    <div>
-                                        <span className="text-indigo-600 dark:text-indigo-400 font-bold tracking-wide text-sm uppercase">{selectedProject.category}</span>
-                                        <h3 className="text-3xl sm:text-4xl font-bold font-heading mt-1 text-gray-900 dark:text-white">{selectedProject.title}</h3>
-                                    </div>
-                                    <div className="flex gap-3">
-                                        {selectedProject.repo_link && (
-                                            <a href={selectedProject.repo_link} target="_blank" className="p-3 rounded-full bg-gray-100 dark:bg-white/5 hover:bg-indigo-500 hover:text-white transition-all duration-300 text-gray-600 dark:text-gray-400" title="View Code">
-                                                <Github size={22} />
-                                            </a>
-                                        )}
-                                        {selectedProject.demo_link && (
-                                            <a href={selectedProject.demo_link} target="_blank" className="p-3 rounded-full bg-indigo-500 text-white hover:bg-indigo-600 transition-all duration-300 shadow-glow" title="Live Demo">
-                                                <ExternalLink size={22} />
-                                            </a>
-                                        )}
-                                    </div>
+                                <div className="project-shot-3d w-full">
+                                    <img
+                                        src={project.image_url || 'https://placehold.co/800x500/121a30/ece9e2?text=Project'}
+                                        alt={project.title}
+                                        className="w-full h-full object-cover"
+                                        loading="lazy"
+                                        decoding="async"
+                                    />
                                 </div>
 
-                                <div className="grid md:grid-cols-3 gap-12">
-                                    <div className="md:col-span-2">
-                                        <h4 className="text-xl font-bold mb-4 font-heading text-gray-900 dark:text-white">Overview</h4>
-                                        <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-lg">
-                                            {selectedProject.description}
-                                        </p>
+                                <div className="project-title-3d w-full">
+                                    <div className="flex-between gap-2 mb-1">
+                                        <span className="font-mono text-xs uppercase tracking-wider text-[var(--gold)]">
+                                            {project.category || 'Project'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            aria-expanded={selectedProject?.id === project.id}
+                                            aria-label={`${project.title} — ${lang === 'uz' ? 'Batafsil' : 'Details'}`}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setSelectedProject(project);
+                                            }}
+                                            className="inline-flex items-center gap-1 text-xs text-[var(--light)] hover:text-[var(--gold)] transition-colors"
+                                        >
+                                            {lang === 'uz' ? 'Batafsil' : 'Details'}
+                                            <ArrowUpRight size={14} />
+                                        </button>
                                     </div>
+                                    <h3 className="text-xl font-semibold text-[var(--text)] mb-2">
+                                        {project.title}
+                                    </h3>
+                                </div>
 
-                                    {selectedProject.technologies && (
-                                        <div>
-                                            <h4 className="text-xl font-bold mb-4 font-heading text-gray-900 dark:text-white">Stack</h4>
-                                            <div className="flex flex-wrap gap-2">
-                                                {selectedProject.technologies.map(tech => (
-                                                    <span key={tech} className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-gray-300 text-sm font-medium border border-gray-200 dark:border-white/5">
-                                                        {tech}
-                                                    </span>
-                                                ))}
-                                            </div>
+                                <div className="project-meta-3d w-full mt-auto">
+                                    {project.description && (
+                                        <p className="text-sm text-[var(--mute)] line-clamp-2 mb-3">
+                                            {project.description}
+                                        </p>
+                                    )}
+
+                                    {Array.isArray(project.technologies) && project.technologies.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {project.technologies.slice(0, 4).map((tech) => (
+                                                <span
+                                                    key={tech}
+                                                    className="px-2 py-0.5 rounded border border-[color-mix(in_srgb,var(--mute)_28%,transparent)] bg-[var(--bg)] font-mono text-[11px] text-[var(--mute)]"
+                                                >
+                                                    {tech}
+                                                </span>
+                                            ))}
+                                            {project.technologies.length > 4 && (
+                                                <span className="px-1.5 py-0.5 font-mono text-[11px] text-[var(--mute)]">
+                                                    +{project.technologies.length - 4}
+                                                </span>
+                                            )}
                                         </div>
                                     )}
                                 </div>
-                            </div>
-                        </motion.div>
-                    </motion.div>
+                            </article>
+                        ))}
+                    </div>
                 )}
-            </AnimatePresence>
+            </div>
+
+            {/* Project Details Modal */}
+            {selectedProject && (
+                <div
+                    className="fixed inset-0 z-[100] flex-center p-4 sm:p-6 bg-black/70 backdrop-blur-sm"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="project-modal-title"
+                    onClick={() => setSelectedProject(null)}
+                >
+                    <div
+                        className="surface-panel w-full max-w-3xl max-h-[90vh] overflow-y-auto !border-[color-mix(in_srgb,var(--gold)_40%,transparent)]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="sticky top-0 z-10 bg-[var(--panel)] px-6 py-4 border-b border-[color-mix(in_srgb,var(--mute)_25%,transparent)] flex-between gap-4">
+                            <div className="min-w-0">
+                                <span className="font-mono text-xs uppercase tracking-wider text-[var(--gold)] block">
+                                    {selectedProject.category}
+                                </span>
+                                <h3
+                                    id="project-modal-title"
+                                    className="text-xl font-semibold text-[var(--text)] truncate"
+                                >
+                                    {selectedProject.title}
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedProject(null)}
+                                aria-label="Close project details"
+                                className="h-9 w-9 inline-flex items-center justify-center rounded border border-[color-mix(in_srgb,var(--mute)_35%,transparent)] text-[var(--mute)] hover:border-[var(--gold)] hover:text-[var(--gold)] transition-colors shrink-0"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="aspect-[16/9] bg-[var(--bg)] border-b border-[color-mix(in_srgb,var(--mute)_20%,transparent)] overflow-hidden">
+                            <img
+                                src={selectedProject.image_url || 'https://placehold.co/800x450/121a30/ece9e2?text=Project'}
+                                alt={selectedProject.title}
+                                className="w-full h-full object-cover"
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        </div>
+
+                        <div className="p-6 sm:p-8 space-y-6">
+                            <div className="grid md:grid-cols-3 gap-8">
+                                <div className="md:col-span-2">
+                                    <h4 className="font-mono text-xs uppercase tracking-wider text-[var(--gold)] mb-2">
+                                        {lang === 'uz' ? 'Loyiha haqida' : 'Overview'}
+                                    </h4>
+                                    <p className="text-sm sm:text-base text-[var(--mute)] leading-relaxed whitespace-pre-line">
+                                        {selectedProject.description}
+                                    </p>
+                                </div>
+
+                                {Array.isArray(selectedProject.technologies) && selectedProject.technologies.length > 0 && (
+                                    <div>
+                                        <h4 className="font-mono text-xs uppercase tracking-wider text-[var(--gold)] mb-2">
+                                            {lang === 'uz' ? 'Texnologiyalar' : 'Stack'}
+                                        </h4>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {selectedProject.technologies.map((tech) => (
+                                                <span
+                                                    key={tech}
+                                                    className="px-2.5 py-1 rounded border border-[color-mix(in_srgb,var(--mute)_30%,transparent)] bg-[var(--bg)] font-mono text-xs text-[var(--text)]"
+                                                >
+                                                    {tech}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="pt-5 border-t border-[color-mix(in_srgb,var(--mute)_20%,transparent)] flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex flex-wrap gap-3">
+                                    {selectedProject.demo_link && (
+                                        <a
+                                            href={selectedProject.demo_link}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="btn-gold !py-2.5 !px-5 text-sm"
+                                        >
+                                            <ExternalLink size={15} />
+                                            {lang === 'uz' ? 'Jonli ko‘rish' : 'Live Demo'}
+                                        </a>
+                                    )}
+                                    {selectedProject.repo_link && (
+                                        <a
+                                            href={selectedProject.repo_link}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="btn btn-outline"
+                                        >
+                                            <Github size={15} />
+                                            {lang === 'uz' ? 'Kod' : 'Repository'}
+                                        </a>
+                                    )}
+                                </div>
+
+                                <Link
+                                    to="/#contact"
+                                    onClick={() => setSelectedProject(null)}
+                                    className="text-sm font-medium text-[var(--light)] hover:text-[var(--gold)] inline-flex items-center gap-1 transition-colors"
+                                >
+                                    {lang === 'uz' ? 'Shunga o‘xshash loyiha buyurtma berish' : 'Discuss a similar project'}
+                                    <ArrowUpRight size={14} />
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </section>
     );
 };

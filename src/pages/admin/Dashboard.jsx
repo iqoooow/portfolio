@@ -1,8 +1,22 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
-import { LogOut, LayoutDashboard, Database, User, MessageSquare, Code, Layout, Quote, Bell, Activity, Menu, X, BookOpen } from 'lucide-react';
+import {
+    LogOut,
+    LayoutDashboard,
+    Database,
+    User,
+    MessageSquare,
+    Code,
+    Layout as LayoutIcon,
+    Quote,
+    Activity,
+    Menu,
+    X,
+    BookOpen,
+} from 'lucide-react';
 import { useNavigate, Routes, Route, Link, useLocation } from 'react-router-dom';
 import SEO from '../../components/SEO';
+import ThemeToggle from '../../components/ui/ThemeToggle';
 import ProjectsManager from './ProjectsManager';
 import ProfileManager from './ProfileManager';
 import MessagesManager from './MessagesManager';
@@ -11,14 +25,20 @@ import ServicesManager from './ServicesManager';
 import TestimonialsManager from './TestimonialsManager';
 import BlogsManager from './BlogsManager';
 
-const SidebarLink = ({ to, icon: Icon, label, currentPath }) => {
+const SidebarLink = ({ to, icon, label, currentPath }) => {
     const isActive = currentPath === to || (to !== '/admin' && currentPath.startsWith(to));
+    const IconComponent = icon;
     return (
-        <Link 
-            to={to} 
-            className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-300 font-medium ${isActive ? 'bg-indigo-500 text-white shadow-glow' : 'text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-white/5 hover:text-indigo-600 dark:hover:text-white'}`}
+        <Link
+            to={to}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded text-sm font-medium transition-colors border ${
+                isActive
+                    ? 'bg-[var(--bg)] text-[var(--gold)] border-[var(--gold)]'
+                    : 'border-transparent text-[var(--mute)] hover:text-[var(--text)] hover:bg-[color-mix(in_srgb,var(--bg)_60%,transparent)]'
+            }`}
         >
-            <Icon size={20} className={isActive ? 'text-white' : 'text-gray-400 group-hover:text-indigo-500'} /> {label}
+            <IconComponent size={17} className={isActive ? 'text-[var(--gold)]' : 'text-[var(--mute)]'} />
+            {label}
         </Link>
     );
 };
@@ -43,47 +63,54 @@ const DashboardOverview = () => {
     }, []);
 
     const cards = [
-        { title: 'New Messages', count: stats.messages, icon: MessageSquare, to: '/admin/messages', color: 'from-blue-500 to-cyan-400' },
-        { title: 'Active Projects', count: stats.projects, icon: Database, to: '/admin/projects', color: 'from-purple-500 to-indigo-500' },
-        { title: 'Skills Listed', count: stats.skills, icon: Code, to: '/admin/skills', color: 'from-emerald-400 to-teal-500' },
+        { title: 'New Messages', count: stats.messages, icon: MessageSquare, to: '/admin/messages' },
+        { title: 'Active Projects', count: stats.projects, icon: Database, to: '/admin/projects' },
+        { title: 'Skills Listed', count: stats.skills, icon: Code, to: '/admin/skills' },
     ];
 
     return (
-        <div className="animate-fade-in">
-            <header className="mb-10 flex justify-between items-end">
+        <div>
+            <header className="mb-8 flex flex-wrap justify-between items-end gap-4">
                 <div>
-                    <h1 className="text-4xl font-bold font-heading text-gray-900 dark:text-white mb-2">Dashboard</h1>
-                    <p className="text-gray-500 dark:text-gray-400 text-lg">System status and overview</p>
+                    <h1 className="text-3xl sm:text-4xl font-semibold tracking-[-0.028em] text-[var(--text)] mb-1">
+                        Dashboard
+                    </h1>
+                    <p className="text-sm text-[var(--mute)]">System status and overview</p>
                 </div>
-                <div className="hidden sm:flex items-center gap-4">
-                    <div className="flex items-center gap-2 px-4 py-2 bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400 rounded-full text-sm font-bold border border-green-200 dark:border-green-500/20">
-                        <Activity size={16} /> All Systems Operational
-                    </div>
+                <div className="flex items-center gap-2 px-3.5 py-1.5 bg-[var(--panel)] border border-[color-mix(in_srgb,var(--gold)_40%,transparent)] text-[var(--gold)] rounded text-xs font-mono">
+                    <Activity size={14} /> All Systems Operational
                 </div>
             </header>
-            
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {cards.map((c, i) => (
-                    <Link key={i} to={c.to} className="glass-card p-6 rounded-[2rem] hover:-translate-y-1 transition-all group overflow-hidden relative">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br opacity-10 rounded-full blur-2xl transform translate-x-1/2 -translate-y-1/2 group-hover:scale-150 transition-transform duration-700" style={{ backgroundImage: `linear-gradient(to bottom right, var(--tw-gradient-stops))` }}></div>
-                        <div className="flex justify-between items-start mb-6 relative z-10">
-                            <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${c.color} flex-center text-white shadow-lg`}>
-                                <c.icon size={24} />
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {cards.map((c) => (
+                    <Link key={c.to} to={c.to} className="surface-panel p-6 group block">
+                        <div className="flex justify-between items-start mb-5">
+                            <div className="w-10 h-10 rounded border border-[color-mix(in_srgb,var(--light)_40%,transparent)] bg-[var(--bg)] flex-center text-[var(--gold)]">
+                                <c.icon size={20} />
                             </div>
-                            <div className="text-3xl font-bold font-heading">{c.count}</div>
+                            <div className="text-3xl font-semibold text-[var(--text)]">{c.count}</div>
                         </div>
-                        <h3 className="text-gray-500 dark:text-gray-400 font-medium mb-1">{c.title}</h3>
-                        <p className="text-indigo-600 dark:text-indigo-400 text-sm font-semibold group-hover:underline">Manage &rarr;</p>
+                        <h3 className="text-sm text-[var(--mute)] font-medium mb-1">{c.title}</h3>
+                        <p className="text-xs font-mono text-[var(--light)] group-hover:text-[var(--gold)] transition-colors">
+                            Manage &rarr;
+                        </p>
                     </Link>
                 ))}
             </div>
-            
-            {/* Quick Actions or Charts could go here */}
-            <div className="mt-10 glass-card p-8 rounded-[2rem]">
-                <h3 className="text-xl font-bold mb-4 font-heading">Maintenance Quick Actions</h3>
-                <div className="flex flex-wrap gap-4">
-                     <Link to="/admin/profile" className="btn btn-outline border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5">Update Profile</Link>
-                     <Link to="/admin/services" className="btn btn-outline border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5">Manage Services</Link>
+
+            <div className="mt-8 surface-panel p-6">
+                <h3 className="text-base font-semibold text-[var(--text)] mb-4">Quick Actions</h3>
+                <div className="flex flex-wrap gap-3">
+                    <Link to="/admin/profile" className="btn btn-outline">
+                        Update Profile
+                    </Link>
+                    <Link to="/admin/services" className="btn btn-outline">
+                        Manage Services
+                    </Link>
+                    <Link to="/" className="btn btn-outline">
+                        View Live Site
+                    </Link>
                 </div>
             </div>
         </div>
@@ -93,11 +120,8 @@ const DashboardOverview = () => {
 const Dashboard = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-    useEffect(() => {
-        setIsMobileMenuOpen(false);
-    }, [location.pathname]);
+    const [openAtPath, setOpenAtPath] = useState(null);
+    const isMobileMenuOpen = openAtPath === location.pathname;
 
     const handleLogout = async () => {
         await supabase.auth.signOut();
@@ -105,54 +129,80 @@ const Dashboard = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-[#050505] flex">
+        <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] flex">
             <SEO title="Admin Dashboard" robots="noindex, nofollow" />
+
             {/* Mobile Header */}
-            <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-white/90 dark:bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-gray-200 dark:border-white/5 z-30 flex items-center justify-between px-4 shadow-sm">
-                <div className="text-xl font-bold font-heading gradient-text tracking-tight">iqooow Admin</div>
-                <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="p-2 text-gray-600 dark:text-gray-400 focus:outline-none">
-                    {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-                </button>
+            <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-[var(--panel)] border-b border-[color-mix(in_srgb,var(--mute)_25%,transparent)] z-30 flex items-center justify-between px-4">
+                <div className="text-lg font-semibold text-[var(--gold)] tracking-tight">
+                    iqooow Admin
+                </div>
+                <div className="flex items-center gap-2">
+                    <ThemeToggle />
+                    <button
+                        type="button"
+                        onClick={() => setOpenAtPath(isMobileMenuOpen ? null : location.pathname)}
+                        className="h-9 w-9 inline-flex items-center justify-center rounded border border-[color-mix(in_srgb,var(--mute)_35%,transparent)] text-[var(--text)]"
+                        aria-label="Toggle admin navigation"
+                    >
+                        {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+                    </button>
+                </div>
             </div>
 
-            {/* Sidebar Overlay for Mobile */}
             {isMobileMenuOpen && (
-                <div 
-                    className="md:hidden fixed inset-0 bg-black/50 z-30 backdrop-blur-sm" 
-                    onClick={() => setIsMobileMenuOpen(false)}
+                <div
+                    className="md:hidden fixed inset-0 bg-black/60 z-30 backdrop-blur-sm"
+                    onClick={() => setOpenAtPath(null)}
                 />
             )}
 
             {/* Sidebar */}
-            <aside className={`w-72 bg-white/90 dark:bg-[#0a0a0a]/90 backdrop-blur-xl border-r border-gray-200 dark:border-white/5 p-6 flex flex-col fixed h-full z-40 shadow-xl md:shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
-                <div className="flex items-center justify-between mb-12">
-                    <div className="text-2xl font-bold font-heading gradient-text tracking-tight">iqooow Admin</div>
-                    <Bell size={20} className="text-gray-400 hover:text-indigo-500 cursor-pointer" />
+            <aside
+                className={`w-68 w-72 bg-[var(--panel)] border-r border-[color-mix(in_srgb,var(--mute)_22%,transparent)] p-5 flex flex-col fixed h-full z-40 transition-transform duration-300 ${
+                    isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+                }`}
+            >
+                <div className="flex items-center justify-between mb-8">
+                    <Link to="/admin" className="text-xl font-semibold text-[var(--gold)] tracking-tight">
+                        iqooow Admin
+                    </Link>
+                    <div className="hidden md:block">
+                        <ThemeToggle />
+                    </div>
                 </div>
 
-                <nav className="flex-1 space-y-1">
+                <nav className="flex-1 space-y-1 overflow-y-auto">
                     <SidebarLink to="/admin" icon={LayoutDashboard} label="Overview" currentPath={location.pathname} />
-                    <div className="pt-4 pb-2 px-4 text-xs font-bold tracking-wider text-gray-400 uppercase">Content</div>
+                    <div className="pt-4 pb-1.5 px-3 font-mono text-[11px] text-[var(--mute)] uppercase tracking-wider">
+                        Content
+                    </div>
                     <SidebarLink to="/admin/profile" icon={User} label="Profile" currentPath={location.pathname} />
                     <SidebarLink to="/admin/skills" icon={Code} label="Skills" currentPath={location.pathname} />
-                    <SidebarLink to="/admin/services" icon={Layout} label="Services" currentPath={location.pathname} />
+                    <SidebarLink to="/admin/services" icon={LayoutIcon} label="Services" currentPath={location.pathname} />
                     <SidebarLink to="/admin/projects" icon={Database} label="Projects" currentPath={location.pathname} />
-                    <div className="pt-4 pb-2 px-4 text-xs font-bold tracking-wider text-gray-400 uppercase">Communication</div>
+                    <div className="pt-4 pb-1.5 px-3 font-mono text-[11px] text-[var(--mute)] uppercase tracking-wider">
+                        Communication
+                    </div>
                     <SidebarLink to="/admin/messages" icon={MessageSquare} label="Messages" currentPath={location.pathname} />
                     <SidebarLink to="/admin/testimonials" icon={Quote} label="Testimonials" currentPath={location.pathname} />
                     <SidebarLink to="/admin/blogs" icon={BookOpen} label="Blog" currentPath={location.pathname} />
                 </nav>
 
-                <div className="pt-6 border-t border-gray-200 dark:border-white/5">
-                    <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-3 text-red-500 font-medium hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors">
-                        <LogOut size={20} /> Sign Out
+                <div className="pt-4 border-t border-[color-mix(in_srgb,var(--mute)_20%,transparent)]">
+                    <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-red-400 hover:bg-red-500/10 rounded transition-colors"
+                    >
+                        <LogOut size={17} /> Sign Out
                     </button>
                 </div>
             </aside>
 
             {/* Main Content */}
-            <main className="flex-1 md:ml-72 p-4 md:p-10 pt-24 md:pt-10 min-h-screen w-full overflow-x-hidden">
-                <div className="max-w-6xl mx-auto">
+            <main className="flex-1 md:ml-72 p-4 sm:p-8 pt-24 md:pt-8 min-h-screen w-full overflow-x-hidden">
+                <div className="max-w-5xl mx-auto">
                     <Routes>
                         <Route path="/" element={<DashboardOverview />} />
                         <Route path="/profile" element={<ProfileManager />} />
