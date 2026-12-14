@@ -21,10 +21,10 @@ const Footer = () => {
                     <div>
                         <Link to="/" className="inline-flex items-center gap-2.5 mb-3 group">
                             <span className="w-7 h-7 rounded border border-[var(--gold)] bg-[var(--panel)] text-[var(--gold)] font-mono text-xs font-semibold flex-center">
-                                iq
+                                ir
                             </span>
                             <span className="font-semibold text-base tracking-tight text-[var(--text)] group-hover:text-[var(--gold)] transition-colors">
-                                iqooow
+                                irx
                             </span>
                         </Link>
                         <p className="text-sm text-[var(--mute)] max-w-sm">
@@ -52,7 +52,7 @@ const Footer = () => {
 
                 <div className="pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-[var(--mute)]">
                     <p>
-                        &copy; {new Date().getFullYear()} iqooow.{' '}
+                        &copy; {new Date().getFullYear()} irx.{' '}
                         {lang === 'uz' ? 'Barcha huquqlar himoyalangan.' : 'All rights reserved.'}
                     </p>
                     <div className="flex items-center gap-5">

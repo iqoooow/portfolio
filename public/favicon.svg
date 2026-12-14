@@ -11,6 +11,6 @@
   </defs>
   <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#bgGrad)" stroke="#d2ad72" stroke-width="3.5" />
   <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#blueGlow)" />
-  <text x="50" y="62" font-family="Manrope, Segoe UI, Arial, sans-serif" font-size="44" font-weight="600" letter-spacing="-2" fill="#ece9e2" text-anchor="middle">iq</text>
+  <text x="50" y="62" font-family="-apple-system, BlinkMacSystemFont, Inter, Segoe UI, Arial, sans-serif" font-size="44" font-weight="600" letter-spacing="-2" fill="#ece9e2" text-anchor="middle">ir</text>
   <circle cx="77" cy="24" r="5" fill="#d2ad72" />
 </svg>

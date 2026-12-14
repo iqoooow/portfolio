@@ -8,7 +8,7 @@ const SEO = ({
     title,
     description,
     keywords,
-    name = 'Rajabboyev Ixlos (iqooow)',
+    name = 'Rajabboyev Ixlos (irx)',
     type = 'website',
     article = false,
     publishedTime,
@@ -24,21 +24,21 @@ const SEO = ({
     const defaults =
         lang === 'uz'
             ? {
-                  title: 'iqooow | Rajabboyev Ixlos — Backend & Full-Stack Engineer',
+                  title: 'irx | Rajabboyev Ixlos — Backend & Full-Stack Engineer',
                   description:
-                      "Rajabboyev Ixlos (iqooow) — Backend API, PostgreSQL ma'lumotlar bazasi, Telegram botlar va Full-Stack web-ilovalar yaratuvchi frilans dasturchi.",
+                      "Rajabboyev Ixlos (irx) — Backend API, PostgreSQL ma'lumotlar bazasi, Telegram botlar va Full-Stack web-ilovalar yaratuvchi frilans dasturchi.",
                   keywords:
-                      'Rajabboyev Ixlos, Ixlosbek Rajabboyev, iqooow, backend dasturchi, full stack developer, telegram bot yaratish, web sayt yaratish, react, nodejs, python, postgresql, freelance uzbekistan',
+                      'Rajabboyev Ixlos, Ixlosbek Rajabboyev, irx, iqooow, backend dasturchi, full stack developer, telegram bot yaratish, web sayt yaratish, react, nodejs, python, postgresql, freelance uzbekistan',
               }
             : {
-                  title: 'iqooow | Rajabboyev Ixlos — Backend & Full-Stack Engineer',
+                  title: 'irx | Rajabboyev Ixlos — Backend & Full-Stack Engineer',
                   description:
-                      'Rajabboyev Ixlos (iqooow) — Freelance Backend & Full-Stack Engineer building fast web apps, REST APIs, databases, and Telegram bots.',
+                      'Rajabboyev Ixlos (irx) — Freelance Backend & Full-Stack Engineer building fast web apps, REST APIs, databases, and Telegram bots.',
                   keywords:
-                      'Rajabboyev Ixlos, Ixlosbek Rajabboyev, iqooow, backend engineer, full stack developer, freelance web developer, react, nodejs, python, postgresql, telegram bots',
+                      'Rajabboyev Ixlos, Ixlosbek Rajabboyev, irx, iqooow, backend engineer, full stack developer, freelance web developer, react, nodejs, python, postgresql, telegram bots',
               };
 
-    const finalTitle = title ? (title.includes('iqooow') ? title : `${title} | iqooow`) : defaults.title;
+    const finalTitle = title ? (title.includes('irx') ? title : `${title} | irx`) : defaults.title;
     const finalDescription = description || defaults.description;
     const finalKeywords = keywords || defaults.keywords;
     const finalImage = image || DEFAULT_IMAGE;
@@ -59,7 +59,7 @@ const SEO = ({
 
             {/* Open Graph */}
             <meta property="og:type" content={finalType} />
-            <meta property="og:site_name" content="iqooow — Rajabboyev Ixlos" />
+            <meta property="og:site_name" content="irx — Rajabboyev Ixlos" />
             <meta property="og:locale" content={lang === 'uz' ? 'uz_UZ' : 'en_US'} />
             <meta property="og:locale:alternate" content={lang === 'uz' ? 'en_US' : 'uz_UZ'} />
             <meta property="og:title" content={finalTitle} />

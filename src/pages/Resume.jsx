@@ -132,7 +132,7 @@ const ResumePage = () => {
                                     />
                                 ) : (
                                     <div className="w-20 h-20 rounded-[10px] border border-[var(--gold)] bg-[var(--bg)] text-[var(--gold)] font-mono text-2xl font-bold flex-center shrink-0">
-                                        iq
+                                        ir
                                     </div>
                                 )}
 

@@ -46,17 +46,17 @@ const BlogPage = () => {
     return (
         <Layout>
             <SEO
-                title="Blog — iqooow"
+                title="Blog — irx"
                 description={
                     lang === 'uz'
                         ? "Texnik maqolalar, backend arxitektura va dasturlash bo'yicha tajribalar."
-                        : 'Technical articles on backend architecture and software engineering by iqooow.'
+                        : 'Technical articles on backend architecture and software engineering by irx.'
                 }
                 canonical="https://www.iqooow.uz/blog"
                 structuredData={{
                     '@context': 'https://schema.org',
                     '@type': 'CollectionPage',
-                    name: 'iqooow Blog',
+                    name: 'irx Blog',
                     url: 'https://www.iqooow.uz/blog',
                     description:
                         lang === 'uz'

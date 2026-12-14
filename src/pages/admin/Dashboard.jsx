@@ -135,7 +135,7 @@ const Dashboard = () => {
             {/* Mobile Header */}
             <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-[var(--panel)] border-b border-[color-mix(in_srgb,var(--mute)_25%,transparent)] z-30 flex items-center justify-between px-4">
                 <div className="text-lg font-semibold text-[var(--gold)] tracking-tight">
-                    iqooow Admin
+                    irx Admin
                 </div>
                 <div className="flex items-center gap-2">
                     <ThemeToggle />
@@ -165,7 +165,7 @@ const Dashboard = () => {
             >
                 <div className="flex items-center justify-between mb-8">
                     <Link to="/admin" className="text-xl font-semibold text-[var(--gold)] tracking-tight">
-                        iqooow Admin
+                        irx Admin
                     </Link>
                     <div className="hidden md:block">
                         <ThemeToggle />

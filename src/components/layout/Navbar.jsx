@@ -65,10 +65,10 @@ const Navbar = () => {
             <div className="container h-full flex-between gap-4">
                 <Link to="/" className="flex items-center gap-2.5 group">
                     <span className="w-8 h-8 rounded-lg border border-[var(--gold)] bg-[color-mix(in_srgb,var(--panel)_75%,transparent)] backdrop-blur-md text-[var(--gold)] font-mono text-xs font-semibold flex-center tracking-tight shadow-[inset_0_1px_0_0_var(--glass-top)]">
-                        iq
+                        ir
                     </span>
                     <span className="font-semibold text-base tracking-tight text-[var(--text)] group-hover:text-[var(--gold)] transition-colors">
-                        iqooow
+                        irx
                     </span>
                 </Link>
 

@@ -79,7 +79,7 @@ const BlogPost = () => {
     return (
         <Layout>
             <SEO
-                title={`${localizedTitle} — iqooow`}
+                title={`${localizedTitle} — irx`}
                 description={localizedExcerpt || (localizedContent || '').slice(0, 155)}
                 keywords={(blog.tags || []).join(', ')}
                 image={blog.cover_url}
